@@ -1,0 +1,687 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Generation log — Agent Context-Tax Auditor (v3)</title>
+<script>
+(function(){try{
+  var t=localStorage.getItem('scout-theme');
+  if(!t&&window.matchMedia&&matchMedia('(prefers-color-scheme: light)').matches)t='light';
+  if(t==='light')document.documentElement.setAttribute('data-theme','light');
+}catch(e){}})();
+</script>
+<style>
+/* Two validated theme palettes behind one token set. Dark is the default
+   (works with JS disabled); html[data-theme=light] swaps every token, and the
+   baked chart SVGs follow because their colors ride the same tokens. The
+   -wash/-ring tokens replace hardcoded rgba() tints so translucent accents
+   also restyle per theme. Light values are darker steps of the same hues so
+   text/status colors keep contrast on white (violet-600/emerald-600/amber-700/
+   red-600 family). */
+:root{--bg:#0a0a0b;--surface:#131316;--surface2:#1a1a1f;--ink:#f4f4f5;
+--ink2:#a1a1aa;--ink3:#71717a;--accent:#a78bfa;--accent2:#8b5cf6;
+--good:#34d399;--warn:#fbbf24;--bad:#f87171;--border:#27272a;
+--accent-wash:rgba(167,139,250,.14);--link-line:rgba(167,139,250,.4);
+--ring:rgba(167,139,250,.35);--good-wash:rgba(52,211,153,.15);
+--warn-wash:rgba(251,191,36,.15);--bad-wash:rgba(248,113,113,.12);
+--btn-border:var(--border);--radius:12px;}
+html[data-theme=light]{--bg:#fafafa;--surface:#ffffff;--surface2:#f4f4f5;
+--ink:#18181b;--ink2:#52525b;--ink3:#71717a;--accent:#7c3aed;
+--accent2:#6d28d9;--good:#047857;--warn:#b45309;--bad:#dc2626;
+--border:#e4e4e7;
+--accent-wash:rgba(124,58,237,.10);--link-line:rgba(124,58,237,.45);
+--ring:rgba(124,58,237,.28);--good-wash:rgba(4,120,87,.12);
+--warn-wash:rgba(180,83,9,.12);--bad-wash:rgba(220,38,38,.10);
+/* the light border token (#e4e4e7) is too faint for a CONTROL's resting
+   border on white — the toggle needs the same always-visible resting
+   affordance the round-5 ↗ fix established. One step darker for buttons. */
+--btn-border:#d4d4d8;}
+*{box-sizing:border-box;}html{scroll-behavior:smooth;}
+body{margin:0;background:var(--bg);color:var(--ink);
+font:16px/1.65 "Inter",-apple-system,"Segoe UI",Roboto,sans-serif;}
+a{color:var(--accent);text-decoration:none;}a:hover{text-decoration:underline;}
+.topbar{display:flex;justify-content:space-between;align-items:center;
+max-width:1200px;margin:0 auto;padding:18px 24px;font-size:.85rem;color:var(--ink3);}
+.topbar .brand{color:var(--ink);font-weight:700;font-size:1rem;}
+.topbar-right{display:flex;align-items:center;gap:14px;}
+@media(max-width:600px){.tagline-mini{display:none;}}
+.theme-toggle{display:inline-flex;align-items:center;gap:6px;cursor:pointer;
+background:var(--surface);border:1px solid var(--btn-border);color:var(--ink2);
+font:inherit;font-size:.78rem;font-weight:600;padding:5px 12px;
+border-radius:999px;transition:border-color .15s,color .15s;}
+.theme-toggle:hover{border-color:var(--accent);color:var(--ink);}
+/* show the icon of the theme the button SWITCHES TO */
+.theme-toggle .ico-moon{display:none;}
+html[data-theme=light] .theme-toggle .ico-sun{display:none;}
+html[data-theme=light] .theme-toggle .ico-moon{display:inline;}
+.wrap{max-width:1200px;margin:0 auto;padding:12px 24px 100px;}
+.pill{display:inline-block;border:1px solid var(--border);background:var(--surface);
+color:var(--ink2);font-size:.75rem;font-weight:600;padding:3px 12px;
+border-radius:999px;margin-right:8px;}
+.pill.free{border-color:var(--good);color:var(--good);}
+.tag-chip{display:inline-block;background:var(--accent-wash);color:var(--accent);
+font-size:.72rem;font-weight:600;padding:3px 10px;border-radius:999px;
+margin-right:6px;}
+.reader-grid{display:grid;grid-template-columns:minmax(0,1fr) 240px;gap:36px;
+align-items:start;}
+@media(max-width:900px){.reader-grid{grid-template-columns:1fr;}.toc{display:none;}}
+.report-main{background:var(--surface);border:1px solid var(--border);
+border-radius:var(--radius);padding:34px 40px;min-width:0;}
+@media(max-width:600px){.report-main{padding:20px 16px;}
+.wrap{padding:12px 12px 80px;}}
+.toc{position:sticky;top:24px;font-size:.83rem;}
+.toc .toc-title{color:var(--ink3);text-transform:uppercase;letter-spacing:.08em;
+font-size:.7rem;font-weight:700;margin-bottom:10px;}
+.toc a{display:block;color:var(--ink2);padding:4px 0;border-left:2px solid var(--border);
+padding-left:12px;}
+.toc a:hover{color:var(--ink);text-decoration:none;border-left-color:var(--accent);}
+.crumb{margin-bottom:12px;font-size:.85rem;}
+.rep-head h1{font-size:clamp(1.5rem,4vw,2.1rem);margin:10px 0 6px;
+letter-spacing:-.025em;line-height:1.2;overflow-wrap:anywhere;}
+.rep-head .dek{color:var(--ink2);font-size:1rem;line-height:1.55;margin:0 0 12px;
+max-width:760px;overflow-wrap:anywhere;}
+.rep-head .meta-row{color:var(--ink3);font-size:.82rem;padding-bottom:18px;
+border-bottom:1px solid var(--border);margin-bottom:8px;}
+h2{font-size:1.4rem;font-weight:800;margin:34px 0 12px;padding-top:18px;
+border-top:1px solid var(--border);letter-spacing:-.015em;
+display:flex;align-items:baseline;gap:10px;}
+h2 .sec-n{display:inline-flex;align-items:center;justify-content:center;
+min-width:26px;height:26px;padding:0 6px;border-radius:7px;
+background:var(--surface2);border:1px solid var(--border);color:var(--accent);
+font-size:.85rem;font-weight:800;flex:none;align-self:center;}
+h2 .sec-ico{color:var(--accent);flex:none;align-self:center;opacity:.9;}
+.report-main h2:first-of-type{border-top:none;padding-top:4px;}
+p{margin:10px 0;color:var(--ink);}ul,ol{padding-left:24px;margin:10px 0;}
+li{margin:6px 0;}strong{color:var(--ink);}em{color:var(--ink2);}
+code{background:var(--surface2);border-radius:4px;padding:1px 6px;font-size:.85em;}
+a:not(.cite){text-decoration:underline;text-decoration-color:var(--link-line);
+text-underline-offset:2px;text-decoration-thickness:1px;}
+a:not(.cite):hover{text-decoration-color:var(--accent);}
+a.cite{color:var(--accent);font-weight:700;font-size:.78em;vertical-align:super;
+text-decoration:none;padding:0 1px;}
+a.cite:hover{text-decoration:underline;}
+li.ref-hit{background:var(--accent-wash);border-radius:6px;transition:background 1.2s;}
+.dt{color:var(--accent);font-weight:600;white-space:nowrap;}
+.thr{color:var(--ink);font-weight:700;}
+.prose-card{background:var(--surface2);border:1px solid var(--border);
+border-radius:10px;padding:4px 18px 10px;margin:12px 0;}
+.prose-card .lede{color:var(--ink);font-weight:600;font-size:1.02rem;
+line-height:1.6;margin:12px 0 8px;}
+.verdict-card{background:var(--surface2);border:1px solid var(--accent2);
+border-radius:10px;padding:14px 18px;margin:14px 0;font-weight:600;}
+.verdict-card .k{color:var(--accent);font-size:.7rem;text-transform:uppercase;
+letter-spacing:.06em;font-weight:800;margin-bottom:6px;}
+.metric-strip{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));
+gap:10px;margin:16px 0 6px;}
+.metric-strip .stat{background:var(--surface2);border:1px solid var(--border);
+border-radius:10px;padding:12px 14px;}
+.metric-strip .stat .v{font-size:1.15rem;font-weight:800;letter-spacing:-.01em;}
+.metric-strip .stat .k{color:var(--ink2);font-size:.72rem;margin-top:3px;}
+.metric-strip .stat .kq{color:var(--ink3);font-size:.68rem;margin-top:1px;}
+.chart{margin:16px 0 8px;padding:0;background:var(--surface2);
+border:1px solid var(--border);border-radius:10px;padding:16px 18px 10px;}
+.chart figcaption{color:var(--ink3);font-size:.75rem;margin-top:8px;}
+/* keep chart text legible on phones: rather than let the 720-wide SVG scale
+   its labels down to ~4px, give the figure a min-width and scroll horizontally
+   below that so the type never drops under a readable floor. */
+.chart svg{min-width:440px;}
+.chart{overflow-x:auto;}
+.comp-table{width:100%;border-collapse:collapse;margin:14px 0;font-size:.9rem;
+table-layout:fixed;}
+/* fixed layout + explicit column weights: the two prose columns (mechanism /
+   why-it-breaks) carry the substance and get the width; a long compound
+   company name ("Hacker News/Y Combinator moderation") WRAPS instead of
+   claiming half the table and starving the prose into one-word lines. */
+.comp-table col.c-company{width:17%;}
+.comp-table col.c-role{width:11%;}
+.comp-table col.c-mech{width:34%;}
+.comp-table col.c-breaks{width:33%;}
+.comp-table col.c-ref{width:5%;}
+.comp-table th{text-align:left;color:var(--ink3);font-size:.7rem;
+text-transform:uppercase;letter-spacing:.06em;font-weight:700;padding:8px 12px;
+border-bottom:1px solid var(--border);}
+.comp-table td{padding:11px 12px;border-bottom:1px solid var(--border);
+vertical-align:top;color:var(--ink2);overflow-wrap:break-word;}
+.comp-table td.company{color:var(--ink);font-weight:700;}
+.comp-table td.mech{color:var(--ink);}
+.role-pill{display:inline-block;font-size:.7rem;font-weight:700;padding:2px 9px;
+border-radius:999px;white-space:nowrap;}
+.role-pill.model{background:var(--good-wash);color:var(--good);}
+.role-pill.caution{background:var(--warn-wash);color:var(--warn);}
+/* v3 five-role taxonomy: positive-reference roles ride the good wash,
+   substitute is neutral-accent, pitfall rides the bad wash — the word is
+   always on the pill, color never the sole carrier */
+.role-pill.core,.role-pill.benchmark,.role-pill.rising{
+background:var(--good-wash);color:var(--good);}
+.role-pill.substitute{background:var(--accent-wash);color:var(--accent);}
+.role-pill.pitfall{background:var(--bad-wash);color:var(--bad);}
+.role-pill.reference{background:var(--surface2);color:var(--ink2);
+border:1px solid var(--border);}
+/* v3 layered comp table: five analysis columns; company column narrow */
+.comp-v3 col.c3-company{width:16%;}
+.comp-v3 col.c3-why{width:19%;}
+.comp-v3 col.c3-what{width:25%;}
+.comp-v3 col.c3-outcome{width:21%;}
+.comp-v3 col.c3-buyers{width:19%;}
+.comp-v3 td{font-size:.85rem;}
+.comp-v3 td.company{white-space:normal;}
+.comp-v3 td.company .role-pill{margin-top:6px;}
+.comp-purpose{color:var(--ink3);font-size:.68rem;margin-top:4px;
+text-transform:uppercase;letter-spacing:.04em;}
+.comp-absent{color:var(--ink2);font-size:.85rem;margin:8px 0;}
+.comp-absent .role-pill{margin-right:6px;}
+.comp-table td .na{color:var(--ink3);}
+.comp-table td .cond{color:var(--good);font-weight:700;font-size:.7rem;
+text-transform:uppercase;letter-spacing:.04em;margin-right:4px;}
+@media(max-width:680px){
+.comp-table,.comp-table tbody,.comp-table tr,.comp-table td{display:block;width:100%;}
+.comp-table thead{display:none;}
+.comp-table tr{background:var(--surface2);border:1px solid var(--border);
+border-radius:10px;margin:10px 0;padding:6px 4px;}
+.comp-table td{border:none;padding:6px 14px;}
+.comp-table td::before{content:attr(data-label);display:block;color:var(--ink3);
+font-size:.66rem;text-transform:uppercase;letter-spacing:.06em;font-weight:700;
+margin-bottom:2px;}
+.comp-table td.company{white-space:normal;}}
+.phase-stack{display:flex;flex-direction:column;gap:10px;margin:14px 0;}
+.phase-card{background:var(--surface2);border:1px solid var(--border);
+border-radius:10px;padding:12px 16px;border-left:3px solid var(--accent2);}
+.phase-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:4px;}
+.phase-n{background:var(--accent2);color:#fff;font-size:.7rem;font-weight:800;
+border-radius:6px;padding:1px 8px;}
+.phase-when{color:var(--ink);font-weight:700;font-size:.9rem;}
+.phase-mrr{margin-left:auto;color:var(--accent);font-weight:800;font-size:.85rem;}
+.phase-body{color:var(--ink2);font-size:.9rem;}
+.kill-card{background:var(--surface2);border-left:3px solid var(--bad);
+border-radius:0 10px 10px 0;padding:10px 16px;margin:10px 0;}
+.kill-title{color:var(--ink);font-weight:800;font-size:.9rem;margin-bottom:3px;}
+.kill-body{color:var(--ink2);font-size:.9rem;}
+.disc-note{color:var(--ink3);font-size:.8rem;font-style:italic;margin:6px 0 12px;}
+.disc-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));
+gap:12px;margin:10px 0;}
+.disc-card{background:var(--surface2);border:1px solid var(--border);
+border-radius:10px;padding:12px 16px;}
+.disc-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap;
+margin-bottom:6px;font-size:.75rem;}
+.disc-platform{display:inline-flex;align-items:center;gap:5px;
+color:var(--accent);font-weight:700;}
+.disc-meta{color:var(--ink3);}
+.labeled-claim{margin:10px 0;}
+.claim-label{display:inline-block;font-size:.7rem;font-weight:800;
+letter-spacing:.06em;text-transform:uppercase;color:var(--accent);
+background:var(--accent-wash);border-radius:6px;padding:1px 8px;
+margin-right:6px;vertical-align:1px;}
+.disc-verify{font-size:.68rem;font-weight:700;padding:1px 7px;
+border-radius:999px;border:1px solid var(--border);white-space:nowrap;}
+.disc-verify.ok{color:var(--good);}
+.disc-verify.bad{color:var(--bad);}
+.disc-verify.na{color:var(--ink3);font-weight:400;}
+.disc-src{margin-left:auto;font-size:.72rem;}
+.disc-quote{margin:0;color:var(--ink2);font-size:.88rem;line-height:1.55;
+border-left:2px solid var(--border);padding-left:12px;}
+.refs{font-size:.86rem;color:var(--ink2);}
+.refs li{margin:8px 0;}
+.ref-url{display:block;color:var(--ink3);font-size:.76rem;word-break:break-all;}
+.tools-note{color:var(--ink3);font-size:.8rem;font-style:italic;}
+footer{max-width:1200px;margin:40px auto 0;padding:0 24px;color:var(--ink3);
+font-size:.78rem;}
+
+body{max-width:960px;margin:0 auto;padding:24px;}
+.lg-head{margin-bottom:18px;}
+.lg-head h1{font-size:1.3rem;margin:6px 0;}
+.lg-head p{color:var(--ink3);font-size:.85rem;}
+details{background:var(--surface);border:1px solid var(--border);
+border-radius:10px;margin:10px 0;overflow:hidden;}
+summary{cursor:pointer;padding:10px 16px;display:flex;gap:12px;
+align-items:baseline;flex-wrap:wrap;}
+summary:hover{background:var(--surface2);}
+.lg-title{font-weight:700;}
+.lg-meta{color:var(--ink3);font-size:.78rem;}
+details pre{margin:0;padding:14px 16px;background:var(--surface2);
+border-top:1px solid var(--border);overflow-x:auto;font-size:.78rem;
+line-height:1.5;white-space:pre-wrap;word-break:break-word;}
+</style>
+</head>
+<body>
+<div class="lg-head"><div class="crumb"><a href="20260811-token-ledger-v3-twin-solo-technical.html">← Back to the report</a></div><h1>Generation log</h1><p>Every prompt this report's pipeline sent and every output it received, verbatim — the full provenance behind “Agent Context-Tax Auditor (v3)”. Text is shown raw (escaped), exactly as sent/received.</p></div>
+<details><summary><span class="lg-title">Job metadata</span><span class="lg-meta">candidate.json</span></summary><pre>{
+ &quot;idea&quot;: &quot;A measurement and audit toolkit for multi-agent LLM coding setups that quantifies the hidden &#x27;context tax&#x27; — startup tokens, always-loaded rules, redundant subagent context — and recommends what to convert to on-demand skills; sold to teams running agent orchestration at scale&quot;,
+ &quot;focus_title&quot;: &quot;Agent Context-Tax Auditor (v3)&quot;,
+ &quot;tags&quot;: [
+  &quot;devtools&quot;,
+  &quot;ai-agents&quot;
+ ],
+ &quot;persona&quot;: &quot;solo-technical&quot;,
+ &quot;pipeline&quot;: &quot;staged-v3-twin (S0 + v3 compose over the v2 twin&#x27;s verified evidence)&quot;,
+ &quot;signal&quot;: {
+  &quot;source&quot;: &quot;Daily SideProject &amp; RoastMyIdea Watch digest 2026-08-10 (Reddit via ChatGPT scheduled task)&quot;,
+  &quot;url&quot;: &quot;https://www.reddit.com/r/SideProject/comments/1va0h8z/my_claude_code_setup_burned_70000_tokens_before_i/&quot;,
+  &quot;points&quot;: 0,
+  &quot;date&quot;: &quot;2026-08-10&quot;,
+  &quot;excerpt&quot;: &quot;185 sessions/3,400 calls audited; ~70k startup tokens median; 15→4 rule files, ~9.7k→~2.5k tokens, nothing broke&quot;
+ },
+ &quot;queued_at&quot;: &quot;2026-08-11T14:45:51-0700&quot;,
+ &quot;state&quot;: &quot;published&quot;,
+ &quot;published_at&quot;: &quot;2026-08-11T17:06:41-0700&quot;,
+ &quot;v2_twin&quot;: &quot;20260811-token-ledger-context-tax-audit-solo-technical&quot;
+}</pre></details>
+<details><summary><span class="lg-title">Verified evidence store (55 rows)</span><span class="lg-meta">research/evidence.json — S2+S3 outputs, parsed</span></summary><pre>[Ed83c39d41d] claude-context-optimizer is 100% free with no paid tier — MIT-licensed, monetized only via BTC/ETH/SOL donation addresses
+    ← https://github.com/egorfedorov/claude-context-optimizer
+    “&quot;context-optimizer is 100% free and open source. No paywalls, no premium tiers, no telemetry.&quot;”  (s2-claude-context-optimizer, 2026-08-11)
+
+[E16e4af749c] The project&#x27;s own landing page confirms donations are the sole revenue ask
+    ← https://egorfedorov.github.io/claude-context-optimizer/
+    “&quot;context-optimizer is 100% free, open source, and has no telemetry. If it saved you money on Claude tokens, consider supporting development.&quot;”  (s2-claude-context-optimizer, 2026-08-11)
+
+[Ed67ae322d8] GitHub traction as of the fetch: 92 stars and 10 forks
+    ← https://github.com/egorfedorov/claude-context-optimizer/releases
+    “&quot;Star 92&quot;”  (s2-claude-context-optimizer, 2026-08-11)
+
+[E664128f9dc] Earliest GitHub release listed is v3.0.0, published 24 Mar (2026), by solo maintainer egorfedorov
+    ← https://github.com/egorfedorov/claude-context-optimizer/releases?page=2
+    “&quot;egorfedorov released this 24 Mar 06:50&quot;”  (s2-claude-context-optimizer, 2026-08-11)
+
+[Ee323901e41] Latest release v4.9.2 shipped 10 Aug 2026, with test count going 275 → 296
+    ← https://github.com/egorfedorov/claude-context-optimizer/releases
+    “&quot;egorfedorov released this 10 Aug 04:46&quot;”  (s2-claude-context-optimizer, 2026-08-11)
+
+[Ecbd5740891] Founder&#x27;s own usage data: 107 sessions, 23.5M tokens tracked, 1.9M tokens (8.0%) recoverable from redundant reads
+    ← https://dev.to/egorfedorov/update-my-claude-code-token-optimizer-now-blocks-redundant-reads-heres-the-data-from-107-27lj
+    “&quot;Sessions analyzed: 107 Total tokens tracked: 23.5M Redundant reads found: 1,225 Tokens that would have been saved: 1.9M (8.0%)&quot;”  (s2-claude-context-optimizer, 2026-08-11)
+
+[Ef085cad37a] Distribution traction from the launch post: the prior announcement post drew 34 reactions on DEV
+    ← https://dev.to/egorfedorov/update-my-claude-code-token-optimizer-now-blocks-redundant-reads-heres-the-data-from-107-27lj
+    “&quot;The v2 post got 34 reactions. Let&#x27;s see if blocking redundant reads is worth a star.&quot;”  (s2-claude-context-optimizer, 2026-08-11)
+
+[Eca1f91517b] Claimed economic value per user is $21/month ($252/year) on Opus 4.8; team-of-10 figure is $2,520/year
+    ← https://egorfedorov.github.io/claude-context-optimizer/
+    “&quot;For a team of 10 on Opus: $2,520/year saved.&quot;”  (s2-claude-context-optimizer, 2026-08-11)
+
+[E7a8fb05eed] Context Analyzer is free and MIT-licensed with no paid tier — distributed as the PyPI package context-tracker
+    ← https://raw.githubusercontent.com/manavgup/context-analyzer/main/README.md
+    “&quot;uv tool install context-tracker # or: pip install context-tracker&quot;”  (s2-context-analyzer, 2026-08-11)
+
+[E3cd3e2bb49] GitHub traction as of the v1.0.0 release-page fetch: 13 stars, 1 fork, 18 open issues
+    ← https://github.com/manavgup/context-analyzer/releases/tag/v1.0.0
+    “&quot;Star 13&quot;”  (s2-context-analyzer, 2026-08-11)
+
+[E98839142c9] Only one release exists (v1.0.0), retagged and published to PyPI on 21 July 2026
+    ← https://github.com/manavgup/context-analyzer/releases/tag/v1.0.0
+    “&quot;manavgup tagged this 21 Jul 20:00&quot;”  (s2-context-analyzer, 2026-08-11)
+
+[E97604cba14] The original v1.0.0 git tag dates to 8 June 2026 and predated any package publish
+    ← https://github.com/manavgup/context-analyzer/releases/tag/v1.0.0
+    “&quot;The June 8 v1.0.0 git tag predated the publish workflow and pointed at a pre-release commit&quot;”  (s2-context-analyzer, 2026-08-11)
+
+[Ead47b49f44] CHANGELOG lists v1.0.0 as the initial public release, with no prior shipped versions
+    ← https://raw.githubusercontent.com/manavgup/context-analyzer/main/CHANGELOG.md
+    “&quot;## [1.0.0] - Initial public release.&quot;”  (s2-context-analyzer, 2026-08-11)
+
+[E5b0005bb73] Headline measured finding: cost per API call scales 4.3x, $0.23/call at 63K peak vs $0.98/call at 721K
+    ← https://github.com/manavgup/context-analyzer
+    “&quot;Cost per API call scales 4.3x from small to large context (63K peak = $0.23/call vs 721K peak = $0.98/call)&quot;”  (s2-context-analyzer, 2026-08-11)
+
+[Eaf2255926c] The project&#x27;s own compression audit found a savings ceiling of only 3.03% ($192.06 of $7,360.53) at shipped defaults, 4.25% at maximum capability
+    ← https://raw.githubusercontent.com/manavgup/context-analyzer/main/experiments/headroom/RETROSPECTIVE-RESULTS.md
+    “&quot;Shipped defaults (as pip install gives you) | 3.03% | $192.06&quot;”  (s2-context-analyzer, 2026-08-11)
+
+[E0a736ddd0f] The audit corpus is one machine&#x27;s own workload: 73 DB sessions (2026-05-07 → 2026-06-13) and 27 on-disk transcripts replayed
+    ← https://raw.githubusercontent.com/manavgup/context-analyzer/main/experiments/headroom/RETROSPECTIVE-RESULTS.md
+    “&quot;#94 targeted the analyzer DB&#x27;s 73 recorded sessions ($15,569 at the DB&#x27;s fixed Opus rates).&quot;”  (s2-context-analyzer, 2026-08-11)
+
+[E7955190793] ECC Pro is $19 per active developer seat per month or $190 per year; Free is $0 and Enterprise is contact-sales
+    ← https://ecc.tools/pricing
+    “&quot;It is priced at $19 per active developer seat monthly or $190 yearly on the connected installation&quot;”  (s2-everything-claude-code-ecc, 2026-08-11)
+
+[Edd253d6322] Free tier caps at 10 analyses per month and 200 commits per run, public repos only
+    ← https://ecc.tools/pricing
+    “&quot;Free covers public repos with up to 10 analyses per month and 200 commits per run.&quot;”  (s2-everything-claude-code-ecc, 2026-08-11)
+
+[E5c2a04d89a] Pro includes 50 analyses per active seat (pooled) and 1,000 commits per run; Enterprise is unlimited analyses at 5,000 commits per run
+    ← https://ecc.tools/pricing
+    “&quot;50 analyses per active developer seat, pooled on the installation&quot;”  (s2-everything-claude-code-ecc, 2026-08-11)
+
+[Efc81d1fee8] GitHub traction: 239k stars and 36.3k forks on affaan-m/ECC as of the fetch
+    ← https://github.com/affaan-m/ECC
+    “&quot;Star 239k&quot;”  (s2-everything-claude-code-ecc, 2026-08-11)
+
+[Ec0d2e38f58] npm package ecc-universal records 3,177 downloads per week and 231,816 repo stars per Snyk
+    ← https://security.snyk.io/package/npm/ecc-universal
+    “&quot;The npm package ecc-universal receives a total of 3,177 downloads a week.&quot;”  (s2-everything-claude-code-ecc, 2026-08-11)
+
+[Eb81ff45616] The project is funded by GitHub Sponsors plus Pro subscriptions and is run by one maintainer across 7 harnesses
+    ← https://github.com/affaan-m/ECC
+    “&quot;Sponsors and Pro subscribers fund the work. That&#x27;s why a single maintainer ships weekly across 7 harnesses.&quot;”  (s2-everything-claude-code-ecc, 2026-08-11)
+
+[E772fa537cf] The npm package ecc-universal was first published 2026-02-11 and has 9 published versions, latest 2.1.0
+    ← https://registry.npmjs.org/ecc-universal
+    “&quot;created: 2026-02-11T10:40:29.646Z&quot;”  (s2-everything-claude-code-ecc, 2026-08-11)
+
+[Ec0fac2aec3] ECC ships 68 agents, 285 skills, and 94 legacy command shims, with rules explicitly described as always-loaded context
+    ← https://github.com/affaan-m/ECC
+    “&quot;Access to 68 agents, 285 skills, and 94 legacy command shims, plus hooks, rules, memory, continuous learning, and AgentShield security scanning.&quot;”  (s2-everything-claude-code-ecc, 2026-08-11)
+
+[E344075c550] Humanloop sunset its platform on September 8, 2025, following its acquisition.
+    ← https://humanloop.com/docs/changelog/2025/08
+    ““Following our acquisition, the Humanloop platform will be sunset on September 8th, 2025.””  (s2-humanloop, 2026-08-11)
+
+[Eb100bcf84d] Humanloop stopped all billing on July 30, 2025 and said no further account charges would be made.
+    ← https://humanloop.com/docs/changelog/2025/08
+    ““All billing has stopped since July 30th, 2025, and no further charges will be made””  (s2-humanloop, 2026-08-11)
+
+[E9e2c7944ac] Humanloop’s free trial included 2 members, 50 evaluation runs, and 10K logs per month.
+    ← https://humanloop.com/pricing
+    ““2 members - 50 eval runs - 10K logs / month””  (s2-humanloop, 2026-08-11)
+
+[Ee297cf7468] Humanloop required customers to bring and separately pay for their own AI-provider API keys.
+    ← https://humanloop.com/pricing
+    ““you bring your own API key from the AI providers and pay for your usage with them separately.””  (s2-humanloop, 2026-08-11)
+
+[E4ad62bc40b] Humanloop’s migration guidance included tailored support for organizations with more than 1 million logs.
+    ← https://humanloop.com/docs/guides/migrating-from-humanloop
+    ““If you have more than 1 million Logs or very large datasets, contact our support team””  (s2-humanloop, 2026-08-11)
+
+[E8f1a03d3f4] Humanloop stated that accelerating AI progress made Anthropic “the ideal home” to continue its mission.
+    ← https://www.linkedin.com/posts/humanloop_were-thrilled-to-announce-that-the-humanloop-activity-7361255374382895104-8C5w
+    ““as AI progress accelerates, we think Anthropic is the ideal home to continue this work.””  (s2-humanloop, 2026-08-11)
+
+[Eac957af831] TensorZero’s GitHub repository was archived and made read-only on June 12, 2026.
+    ← https://github.com/tensorzero/tensorzero
+    ““This repository was archived by the owner on Jun 12, 2026. It is now read-only.””  (s2-tensorzero, 2026-08-11)
+
+[E2c806217ad] TensorZero’s CEO said the company raised $7.3 million in 2024 and had spent less than half when it wound down the project.
+    ← https://news.ycombinator.com/item?id=48518120
+    ““raised $7.3m in 2024… We’ve spent less than half of this amount.””  (s2-tensorzero, 2026-08-11)
+
+[Efc2e7b9ba6] TensorZero’s CEO said the remaining capital would be returned to investors.
+    ← https://news.ycombinator.com/item?id=48518120
+    ““We are returning the remaining capital to investors.””  (s2-tensorzero, 2026-08-11)
+
+[E7973c8a6e2] TensorZero’s open-source LLMOps platform was 100% self-hosted and open-source, while TensorZero Autopilot was a complementary paid product.
+    ← https://github.com/tensorzero/tensorzero
+    ““TensorZero (LLMOps platform) is 100% self-hosted and open-source.””  (s2-tensorzero, 2026-08-11)
+
+[Ebee65937b8] TensorZero claimed use from frontier-AI startups through Fortune 10 companies and about 1% of global LLM API spend.
+    ← https://github.com/tensorzero/tensorzero
+    ““used by companies ranging from frontier AI startups to the Fortune 10 and fuels ~1%””  (s2-tensorzero, 2026-08-11)
+
+[E47ec561b0a] TensorZero reported 11.5K in connection with its open-source stack when announcing its $7.3 million seed round.
+    ← https://www.tensorzero.com/blog/tensorzero-raises-7-3m-seed-round-to-build-an-open-source-stack-for-industrial-grade-llm-applications/
+    ““$7.3M seed round to support the development of 11.5KTensorZero””  (s2-tensorzero, 2026-08-11)
+
+[E544d70edb9] WhyLabs, Inc. stated that it was discontinuing operations.
+    ← https://whylabs.ai/
+    ““WhyLabs, Inc. is discontinuing operations.””  (s2-whylabs, 2026-08-11)
+
+[Ee366474285] WhyLabs stated that its complete platform was open sourced after the company ended.
+    ← https://whylabs.ai/
+    ““The complete WhyLabs platform has been open sourced””  (s2-whylabs, 2026-08-11)
+
+[E2e8740ee31] WhyLabs stated that standards and technologies in responsible AI would continue to evolve.
+    ← https://whylabs.ai/
+    ““the standards and technologies in this space will continue to evolve””  (s2-whylabs, 2026-08-11)
+
+[Eef5680f28b] WhyLabs offered onboarding of a first resource for free and sold Expert-plan subscriptions by credit card or through AWS Marketplace.
+    ← https://docs.whylabs.ai/docs/whylabs-onboarding/
+    ““create your first resource for free””  (s2-whylabs, 2026-08-11)
+
+[Ef81e56aa13] WhyLabs stated that thousands of users trusted its platform and that it supported 50+ integrations.
+    ← https://whylabs.ai/?amp=&amp;amp=
+    ““Thousands of users love and trust WhyLabs””  (s2-whylabs, 2026-08-11)
+
+[Eb0a9f815c0] WhyLabs’ benchmark documentation stated that whylogs overhead was usually under 1%, and about 5% at 10M+ QPS with thousands of features.
+    ← https://docs.whylabs.ai/docs/whylogs-benchmarks/
+    ““usually under 1%… 10M+ QPS it can add ~5% overhead””  (s2-whylabs, 2026-08-11)
+
+[Ef7b3e8125e] AI Fund listed WhyLabs’ status as acquired.
+    ← https://aifund.ai/portfolio/whylabs/
+    ““Status Acquired””  (s2-whylabs, 2026-08-11)
+
+[E0a1922d742] A Hacker News thread titled “Context is the bottleneck for coding agents now” received 196 points and 187 comments.
+    ← https://news.ycombinator.com/item?id=45387374
+    ““196 points by zmccormick7 9 months ago … 187 comments””  (s3-demand_signal, 2026-08-11)
+
+[Ed4ff5f67fa] A Reddit post about using agent skills to avoid wasted time received 48 upvotes and 30 comments.
+    ← https://www.reddit.com/r/ContextEngineering/comments/1rnjssi/using_agent_skills_made_me_realize_how_much_time/
+    ““48 upvotes · 30 comments””  (s3-demand_signal, 2026-08-11)
+
+[E6aa6020d63] A Reddit post about agent skills received 31 upvotes and 27 comments.
+    ← https://www.reddit.com/r/LangChain/comments/1phriue/agent_skills_am_i_missing_something_or_is_it_just/
+    ““31 upvotes · 27 comments.””  (s3-demand_signal, 2026-08-11)
+
+[E67c937b614] [PAIN] DEV Community user Batty: The startup context is the killer — each agent independently loads the entire project, and most of that loaded context is irrelevant to the specific task. 5 × startup context: 250-900K tokens just loading the project.
+    ← https://dev.to/battyterm/the-real-cost-of-running-5-ai-coding-agents-in-parallel-1lo
+    “The startup context is the killer — each agent independently loads the entire project, and most of that loaded context is irrelevant to the specific task. 5 × startup context: 250-900K tokens just loading the project.”  (S0 pain listening (DEV Community), 2026-08-11)
+
+[E8583e28486] [PAIN] LangWatch blog user Rogerio Chaves: Of the 2.25 billion tokens, 1.14 billion came from two subagents... forked subagents... began at 523K and 304K tokens instead of the roughly 30,000 a fresh subagent gets. One lived 10.7 hours...
+    ← https://langwatch.ai/blog/context-tax-when-to-compact
+    “Of the 2.25 billion tokens, 1.14 billion came from two subagents... forked subagents... began at 523K and 304K tokens instead of the roughly 30,000 a fresh subagent gets. One lived 10.7 hours...”  (S0 pain listening (LangWatch blog), 2026-08-11)
+
+[E5efef83939] [PAIN] X user Vox: his agent was injecting 52KB of context every single turn before it even saw the message... every conversation started with rereading a small book... the most expensive thing is not paying your agent to think. it is paying it to reread the same files over and over.
+    ← https://x.com/Voxyz_ai/status/2029221786307707093
+    “his agent was injecting 52KB of context every single turn before it even saw the message... every conversation started with rereading a small book... the most expensive thing is not paying your agent to think. it is paying it to reread the same files over and over.”  (S0 pain listening (X), 2026-08-11)
+
+[Ef72112ad44] [PAIN] X user Shakthi: A typical AI-assisted code session... The developer dumps the entire file. Then the related file. Then the schema. Then the error log. Then the test output. By the time the model starts working, you have used 80,000 tokens to answer a question that needed 4,000.
+    ← https://x.com/v_shakthi/status/2085246021509230798
+    “A typical AI-assisted code session... The developer dumps the entire file. Then the related file. Then the schema. Then the error log. Then the test output. By the time the model starts working, you have used 80,000 tokens to answer a question that needed 4,000.”  (S0 pain listening (X), 2026-08-11)
+
+[Ec963a0915d] [PAIN] Towards Data Science user (anon team): Each sub-agent carries its own system prompt, its own tool schemas, often its own copy of context the previous agent already had... It shows up as more machinery wrapped around the task... quietly tripled our LLM costs.
+    ← https://towardsdatascience.com/the-3x-token-bill-we-didnt-see-coming/
+    “Each sub-agent carries its own system prompt, its own tool schemas, often its own copy of context the previous agent already had... It shows up as more machinery wrapped around the task... quietly tripled our LLM costs.”  (S0 pain listening (Towards Data Science), 2026-08-11)
+
+[E757a27d254] [PAIN] getunblocked user Scott Spence / community: A Claude Code session with 5-10 MCPs installed typically burns 50,000-67,000 tokens before the user types a first prompt... burning through a third of it just loading tools.
+    ← https://getunblocked.com/blog/mcp-token-budget-autopsy/
+    “A Claude Code session with 5-10 MCPs installed typically burns 50,000-67,000 tokens before the user types a first prompt... burning through a third of it just loading tools.”  (S0 pain listening (getunblocked), 2026-08-11)
+
+[E3a489c855d] [COUNTER] DEV Community user Batty: With proper task scoping... A .claudeignore file that excludes irrelevant directories cuts startup context by 40-70%... Reset sessions between tasks... costs 1.5-2x while finishing 4x faster.
+    ← https://dev.to/battyterm/the-real-cost-of-running-5-ai-coding-agents-in-parallel-1lo
+    “With proper task scoping... A .claudeignore file that excludes irrelevant directories cuts startup context by 40-70%... Reset sessions between tasks... costs 1.5-2x while finishing 4x faster.”  (S0 pain listening (DEV Community), 2026-08-11)
+
+[E694a91f174] [COUNTER] X user TheFrenchAIGuy: Running Hermes Agent with a growing skill library... every skill you keep is context tax on every future session. I prune aggressively. The traces show which ones actually fire, most don&#x27;t.
+    ← https://x.com/TheFrenchAIGuy/status/2086520761930416130
+    “Running Hermes Agent with a growing skill library... every skill you keep is context tax on every future session. I prune aggressively. The traces show which ones actually fire, most don&#x27;t.”  (S0 pain listening (X), 2026-08-11)
+
+[Ed88f1bd7db] [COUNTER] Anthropic / community docs user (various practitioners): Anthropic’s guidance for coding agents is to pre-load a small set of always-relevant instructions and dynamically retrieve everything else... smaller resident context with higher signal density.
+    ← https://usewire.io/blog/context-budgets-how-to-allocate-tokens-for-ai-agents/
+    “Anthropic’s guidance for coding agents is to pre-load a small set of always-relevant instructions and dynamically retrieve everything else... smaller resident context with higher signal density.”  (S0 pain listening (Anthropic / community docs), 2026-08-11)</pre></details>
+<details><summary><span class="lg-title">S4 · compose prompt (memo)</span><span class="lg-meta">engine: chatgpt — KNOWN INFORMATION = the store above</span></summary><pre>You are writing an investment-memo-grade scout report for a startup idea, to the standard of Bessemer&#x27;s published internal memos (Shopify, Twilio, Pinterest). A memo does not hedge: it commits to a verdict, argues one causal chain, and gives the bear case real estate. Every anchor must be a REAL company from the KNOWN INFORMATION below — you may not invent anchors.
+
+THE IDEA: A measurement and audit toolkit for multi-agent LLM coding setups that quantifies the hidden &#x27;context tax&#x27; — startup tokens, always-loaded rules, redundant subagent context — and recommends what to convert to on-demand skills; sold to teams running agent orchestration at scale
+
+THE BUILDER: Senior ML engineer; deep LLM-agent infrastructure experience; working solo beside a demanding day job; has existing startup-data corpora and an agent team for research automation; no existing audience/distribution. Capital: self-funded, modest budget; no outside funding wanted. Wants: a compounding product business, not client work.
+
+KNOWN INFORMATION (verified evidence — cite these by name in anchors):
+- claude-context-optimizer is 100% free with no paid tier — MIT-licensed, monetized only via BTC/ETH/SOL donation addresses [s2-claude-context-optimizer]
+- The project&#x27;s own landing page confirms donations are the sole revenue ask [s2-claude-context-optimizer]
+- GitHub traction as of the fetch: 92 stars and 10 forks [s2-claude-context-optimizer]
+- Earliest GitHub release listed is v3.0.0, published 24 Mar (2026), by solo maintainer egorfedorov [s2-claude-context-optimizer]
+- Latest release v4.9.2 shipped 10 Aug 2026, with test count going 275 → 296 [s2-claude-context-optimizer]
+- Founder&#x27;s own usage data: 107 sessions, 23.5M tokens tracked, 1.9M tokens (8.0%) recoverable from redundant reads [s2-claude-context-optimizer]
+- Distribution traction from the launch post: the prior announcement post drew 34 reactions on DEV [s2-claude-context-optimizer]
+- Claimed economic value per user is $21/month ($252/year) on Opus 4.8; team-of-10 figure is $2,520/year [s2-claude-context-optimizer]
+- Context Analyzer is free and MIT-licensed with no paid tier — distributed as the PyPI package context-tracker [s2-context-analyzer]
+- GitHub traction as of the v1.0.0 release-page fetch: 13 stars, 1 fork, 18 open issues [s2-context-analyzer]
+- Only one release exists (v1.0.0), retagged and published to PyPI on 21 July 2026 [s2-context-analyzer]
+- The original v1.0.0 git tag dates to 8 June 2026 and predated any package publish [s2-context-analyzer]
+- CHANGELOG lists v1.0.0 as the initial public release, with no prior shipped versions [s2-context-analyzer]
+- Headline measured finding: cost per API call scales 4.3x, $0.23/call at 63K peak vs $0.98/call at 721K [s2-context-analyzer]
+- The project&#x27;s own compression audit found a savings ceiling of only 3.03% ($192.06 of $7,360.53) at shipped defaults, 4.25% at maximum capability [s2-context-analyzer]
+- The audit corpus is one machine&#x27;s own workload: 73 DB sessions (2026-05-07 → 2026-06-13) and 27 on-disk transcripts replayed [s2-context-analyzer]
+- ECC Pro is $19 per active developer seat per month or $190 per year; Free is $0 and Enterprise is contact-sales [s2-everything-claude-code-ecc]
+- Free tier caps at 10 analyses per month and 200 commits per run, public repos only [s2-everything-claude-code-ecc]
+- Pro includes 50 analyses per active seat (pooled) and 1,000 commits per run; Enterprise is unlimited analyses at 5,000 commits per run [s2-everything-claude-code-ecc]
+- GitHub traction: 239k stars and 36.3k forks on affaan-m/ECC as of the fetch [s2-everything-claude-code-ecc]
+- npm package ecc-universal records 3,177 downloads per week and 231,816 repo stars per Snyk [s2-everything-claude-code-ecc]
+- The project is funded by GitHub Sponsors plus Pro subscriptions and is run by one maintainer across 7 harnesses [s2-everything-claude-code-ecc]
+- The npm package ecc-universal was first published 2026-02-11 and has 9 published versions, latest 2.1.0 [s2-everything-claude-code-ecc]
+- ECC ships 68 agents, 285 skills, and 94 legacy command shims, with rules explicitly described as always-loaded context [s2-everything-claude-code-ecc]
+- Humanloop sunset its platform on September 8, 2025, following its acquisition. [s2-humanloop]
+- Humanloop stopped all billing on July 30, 2025 and said no further account charges would be made. [s2-humanloop]
+- Humanloop’s free trial included 2 members, 50 evaluation runs, and 10K logs per month. [s2-humanloop]
+- Humanloop required customers to bring and separately pay for their own AI-provider API keys. [s2-humanloop]
+- Humanloop’s migration guidance included tailored support for organizations with more than 1 million logs. [s2-humanloop]
+- Humanloop stated that accelerating AI progress made Anthropic “the ideal home” to continue its mission. [s2-humanloop]
+- TensorZero’s GitHub repository was archived and made read-only on June 12, 2026. [s2-tensorzero]
+- TensorZero’s CEO said the company raised $7.3 million in 2024 and had spent less than half when it wound down the project. [s2-tensorzero]
+- TensorZero’s CEO said the remaining capital would be returned to investors. [s2-tensorzero]
+- TensorZero’s open-source LLMOps platform was 100% self-hosted and open-source, while TensorZero Autopilot was a complementary paid product. [s2-tensorzero]
+- TensorZero claimed use from frontier-AI startups through Fortune 10 companies and about 1% of global LLM API spend. [s2-tensorzero]
+- TensorZero reported 11.5K in connection with its open-source stack when announcing its $7.3 million seed round. [s2-tensorzero]
+- WhyLabs, Inc. stated that it was discontinuing operations. [s2-whylabs]
+- WhyLabs stated that its complete platform was open sourced after the company ended. [s2-whylabs]
+- WhyLabs stated that standards and technologies in responsible AI would continue to evolve. [s2-whylabs]
+- WhyLabs offered onboarding of a first resource for free and sold Expert-plan subscriptions by credit card or through AWS Marketplace. [s2-whylabs]
+- WhyLabs stated that thousands of users trusted its platform and that it supported 50+ integrations. [s2-whylabs]
+- WhyLabs’ benchmark documentation stated that whylogs overhead was usually under 1%, and about 5% at 10M+ QPS with thousands of features. [s2-whylabs]
+- AI Fund listed WhyLabs’ status as acquired. [s2-whylabs]
+- A Hacker News thread titled “Context is the bottleneck for coding agents now” received 196 points and 187 comments. [s3-demand_signal]
+- A Reddit post about using agent skills to avoid wasted time received 48 upvotes and 30 comments. [s3-demand_signal]
+- A Reddit post about agent skills received 31 upvotes and 27 comments. [s3-demand_signal]
+- [PAIN] DEV Community user Batty: The startup context is the killer — each agent independently loads the entire project, and most of that loaded context is irrelevant to the specific task. 5 × startup context: 250-900K tokens just loading the project. [S0 pain listening (DEV Community)]
+- [PAIN] LangWatch blog user Rogerio Chaves: Of the 2.25 billion tokens, 1.14 billion came from two subagents... forked subagents... began at 523K and 304K tokens instead of the roughly 30,000 a fresh subagent gets. One lived 10.7 hours... [S0 pain listening (LangWatch blog)]
+- [PAIN] X user Vox: his agent was injecting 52KB of context every single turn before it even saw the message... every conversation started with rereading a small book... the most expensive thing is not paying your agent to think. it is paying it to reread the same files over and over. [S0 pain listening (X)]
+- [PAIN] X user Shakthi: A typical AI-assisted code session... The developer dumps the entire file. Then the related file. Then the schema. Then the error log. Then the test output. By the time the model starts working, you have used 80,000 tokens to answer a question that needed 4,000. [S0 pain listening (X)]
+- [PAIN] Towards Data Science user (anon team): Each sub-agent carries its own system prompt, its own tool schemas, often its own copy of context the previous agent already had... It shows up as more machinery wrapped around the task... quietly tripled our LLM costs. [S0 pain listening (Towards Data Science)]
+- [PAIN] getunblocked user Scott Spence / community: A Claude Code session with 5-10 MCPs installed typically burns 50,000-67,000 tokens before the user types a first prompt... burning through a third of it just loading tools. [S0 pain listening (getunblocked)]
+- [COUNTER] DEV Community user Batty: With proper task scoping... A .claudeignore file that excludes irrelevant directories cuts startup context by 40-70%... Reset sessions between tasks... costs 1.5-2x while finishing 4x faster. [S0 pain listening (DEV Community)]
+- [COUNTER] X user TheFrenchAIGuy: Running Hermes Agent with a growing skill library... every skill you keep is context tax on every future session. I prune aggressively. The traces show which ones actually fire, most don&#x27;t. [S0 pain listening (X)]
+- [COUNTER] Anthropic / community docs user (various practitioners): Anthropic’s guidance for coding agents is to pre-load a small set of always-relevant instructions and dynamically retrieve everything else... smaller resident context with higher signal density. [S0 pain listening (Anthropic / community docs)]
+
+THE THREE DEPTH RULES (violating any of these makes the report worthless):
+- CAUSAL CHAINS, NOT ATTRIBUTES: every section advances one chain from evidence to verdict. Never list features of the market/product/team — state what each fact PROVES for the next claim.
+- NUMBERS CARRY TIME + DENOMINATOR: never &quot;strong retention&quot; — always the curve (&quot;75% at month 3, 50-60% at month 12&quot;). Never a top-down TAM — always bottom-up (buyer count x segment x price).
+- PRECISION MUST MATCH EVIDENCE: a number from the KNOWN INFORMATION is stated exactly, with its cite. A number YOU project (targets, dates, revenue math) is an ESTIMATE and must read as one — use ranges and estimation words (&quot;roughly $7k-12k MRR&quot;, &quot;around month 9&quot;, &quot;on the order of 400 members&quot;), never spurious precision (&quot;$10,166 MRR by February 7, 2028&quot;). A precise-looking projection is a fabrication in disguise; a range with a stated basis is a forecast.
+- THE BEAR CASE CHANGES DECISIONS: risks are named, dated, mechanized (how exactly it kills, per a named comp&#x27;s death), and each one states what the builder DOES differently when it fires.
+
+PRODUCE EXACTLY THESE SECTIONS, IN THIS ORDER:
+
+1. THE VERDICT (at the TOP) — one committed sentence (build / conditional / pass), the single strongest reason, the single gravest risk, then 3-4 load-bearing numbers. Staged form allowed: &quot;Build IF X; evidence Y upgrades/kills this by date Z.&quot; The verdict must NAME THE BUYER in positioning-formula form — this is a product for [target user] in [usage scenario] solving [problem] — and classify the pain it solves: 痛点/pain (must-solve, user actively suffers), 痒点/itch (works without it, better with it), or 爽点/delight (unrequested but habit-forming once felt). A pain-class claim needs evidence: quote or cite what real users say about the problem, and note counter-voices (people who don&#x27;t have the problem or solved it another way) if the evidence contains them.
+
+2. THE IDEA — a general, plain-language description of what this product IS: what a user sees and does with it, who it is for, what it replaces, and how it makes money. 3-5 sentences a non-technical reader can follow. No verdict language here — describe, don&#x27;t judge.
+
+3. WHY NOW — the structural shift that opens THIS market NOW, the specific buyer it unlocks with price evidence, and a bottom-up TAM. Name why the window is real AND what closes it. The buyer analysis goes past demographics into the three user layers: who they are (画像), how they buy (消费偏好 — what they pay for today, price sensitivity), and the latent motivation underneath (潜在动因 — the anxiety/control/identity need the surface feature actually serves); state which layer the product truly sells to.
+
+4. THE PROJECTION — phase-by-phase first 18 months for THIS builder as a causal chain: per phase, what they ship, the metric range with its anchor company named, WHAT THIS PHASE MUST PROVE for the next phase to be reachable (the pass/kill evidence, named in advance), and how THIS builder&#x27;s profile bends the curve vs the anchor.
+
+5. THE COMPARISON SET — this section exists for exactly two reasons, and each comp must serve one: 找参考 (borrow a working approach when we lack one) or 验证想法 (prove/disprove a direction we already hold). Cover the FIVE comp roles — one comp per role minimum, skip a role ONLY by stating no qualifying company exists in the evidence:
+   · Core (核心竞品) — same segment, same buyer, closest overlap; the direct reference, dig deepest.
+   · Benchmark (标杆竞品) — bigger/stronger, sets the category&#x27;s direction; what to learn from.
+   · Rising (潜力竞品) — smaller than us but with a borrowable move (a tactic, pricing, channel).
+   · Substitute (替代竞品) — different product form, same higher-level need (the fridge chore chart vs the chore app).
+   · Pitfall (避坑竞品) — the negative example; what NOT to do is as decisive as what to do.
+   Per comp, unpack three layers with a stated line each: WHY they did it (motive: background, timing, goal — 动机层), WHAT they did (facts: actions, pacing, resources — 事实层), HOW it turned out (effect: numbers, what actually decided success/failure — 效果层) — plus WHO their customers are (their target user vs ours). A comp is NOT merely a company on the same topic: a trajectory the founder can re-walk teaches more than a same-topic rival; cross-domain comps are welcome when the mechanism transfers. Numbers over adjectives; name where the resemblance breaks for THIS builder.
+
+6. THE SCOUT&#x27;S GRADES — grade A-F on: Market Timing, Builder-Idea Fit, Moat, Distribution Risk. One blunt line each, PLUS each grade&#x27;s MOVER: the specific watchable evidence that moves it one step up or down, with where to watch. EVERY THRESHOLD IN A MOVER CARRIES ITS BASIS: a number like &quot;90-day retention above 70%&quot; or &quot;price above $30&quot; must name where it comes from — a cited comp&#x27;s actual figure (&quot;Rosebud&#x27;s reported retention [n]&quot;), a stated industry norm with its cite, or explicitly &quot;our estimate, because &lt;one-clause reason&gt;&quot;. A threshold with no basis reads as false precision; the reader must always see WHY that number and not another.
+
+7. BUILDER-IDEA FIT — the epistemic claim: why does THIS builder see THIS gap (lived exposure, not resume)? What do they know that the median entrant doesn&#x27;t? End with the honest gap: the skill/role they lack, stated plainly.
+
+8. KILL CONDITIONS — at least 3, each with: (a) the watchable signal, (b) the date it resolves by, (c) the mechanism by which it kills (borrowed from a named comp&#x27;s death), (d) what the builder DOES DIFFERENTLY when it fires.
+
+Keep it under 1,800 words. Memo voice: declarative, specific, numbers over adjectives, no hedging qualifiers. The verdict must be deletable-test-proof: if the last section could be deleted without anyone noticing, the report never arrived anywhere.</pre></details>
+<details><summary><span class="lg-title">Review loop · turn-2-review</span><span class="lg-meta">persona-grounded reviewer</span></summary><pre>Now switch roles: you are a skeptical REVIEWER scoring the report you just wrote against this rubric (round 1 of 2). Do NOT rewrite it yet.
+
+YOU ARE REVIEWING AS THIS BUILDER — the report was written FOR them, so judge every claim against their actual constraints (capital, runway, skills, distribution, goals):
+Senior ML engineer; deep LLM-agent infrastructure experience; working solo beside a demanding day job; has existing startup-data corpora and an agent team for research automation; no existing audience/distribution. Capital: self-funded, modest budget; no outside funding wanted. Wants: a compounding product business, not client work.
+
+Score each dimension, citing the specific sentence/number at fault for anything below PASS:
+
+1. TRUST — every load-bearing claim carries its evidence anchor; no unmarked speculation; no number without time + denominator; every anchor is a REAL company from the KNOWN INFORMATION (name any invented or unanchored claim — this is the gravest failure). PRECISION MUST MATCH EVIDENCE: a sourced number is exact with its cite; a PROJECTED number (target, date, revenue math) must read as an estimate — ranges and estimation words (&quot;roughly&quot;, &quot;around&quot;, &quot;on the order of&quot;), never spurious precision like &quot;$10,166 MRR by February 7, 2028&quot;. Flag every projected figure dressed as a measurement.
+2. DECISION — the verdict is committed (build/conditional/pass, never hedged); at least 3 kill conditions each with (a) watchable signal, (b) resolve-by date, (c) mechanism borrowed from a named comp&#x27;s death, (d) what the builder does differently; every grade carries its mover with where-to-watch. EVERY MOVER/KILL THRESHOLD SHOWS ITS BASIS: each number (&quot;90 days&quot;, &quot;above $30&quot;, &quot;70% retention&quot;) names its source — a cited comp figure, a cited norm, or an explicit &quot;our estimate, because …&quot;. Flag every bare threshold.
+3. PERSONA FIT — every projection, price point, channel and kill threshold is achievable by THIS builder specifically: within their capital and runway, using skills they have and distribution they own; the builder-idea-fit section names their real edge and their real gap, not a generic founder&#x27;s. Flag any plan step this builder could not execute (e.g. enterprise sales for a solo dev, code-heavy phases for a no-code operator).
+4. COVERAGE — all 8 sections present and each advances the causal chain; both the FOR and AGAINST case have real estate; buyer identity + price evidence stated; bottom-up TAM only. The verdict names the buyer in positioning form (for [user] in [scenario] solving [problem]) and classifies the pain (痛点/痒点/爽点) with user-voice evidence INCLUDING counter-voices where they exist — pain claims resting only on supportive quotes are cherry-picked (用锤子找钉子) and fail this axis. The comparison set covers the five roles (core/benchmark/rising/substitute/pitfall — a missing role must be declared absent, not silently skipped), and each comp unpacks WHY they did it / WHAT they did / HOW it turned out plus WHO their customers are; trajectories the founder can re-walk beat same-topic rivals (cross-domain welcome when the mechanism transfers).
+5. STRUCTURE-FOR-PARSING — section headings exactly as specified (&quot;1. THE VERDICT&quot; … &quot;8. KILL CONDITIONS&quot;); a &quot;Load-bearing numbers:&quot; line in the verdict; phases lead with a date range; kill conditions carry Signal:/Action: fields.
+6. INSPIRATION — the report tells the reader something the raw signal would not (name the one non-obvious takeaway); a skeptic can disagree with a specific premise, not a vibe.
+
+End with EXACTLY one line:
+VERDICT: PUBLISH        (all six PASS — no fix round needed)
+VERDICT: FIX — &lt;the 1-5 highest-leverage fixes, numbered, each naming the exact location and what to change&gt;</pre></details>
+<details><summary><span class="lg-title">Review loop · turn-4-review</span><span class="lg-meta">persona-grounded reviewer</span></summary><pre>Now switch roles: you are a skeptical REVIEWER scoring the report you just wrote against this rubric (round 2 of 2). Do NOT rewrite it yet.
+
+YOU ARE REVIEWING AS THIS BUILDER — the report was written FOR them, so judge every claim against their actual constraints (capital, runway, skills, distribution, goals):
+Senior ML engineer; deep LLM-agent infrastructure experience; working solo beside a demanding day job; has existing startup-data corpora and an agent team for research automation; no existing audience/distribution. Capital: self-funded, modest budget; no outside funding wanted. Wants: a compounding product business, not client work.
+
+Score each dimension, citing the specific sentence/number at fault for anything below PASS:
+
+1. TRUST — every load-bearing claim carries its evidence anchor; no unmarked speculation; no number without time + denominator; every anchor is a REAL company from the KNOWN INFORMATION (name any invented or unanchored claim — this is the gravest failure). PRECISION MUST MATCH EVIDENCE: a sourced number is exact with its cite; a PROJECTED number (target, date, revenue math) must read as an estimate — ranges and estimation words (&quot;roughly&quot;, &quot;around&quot;, &quot;on the order of&quot;), never spurious precision like &quot;$10,166 MRR by February 7, 2028&quot;. Flag every projected figure dressed as a measurement.
+2. DECISION — the verdict is committed (build/conditional/pass, never hedged); at least 3 kill conditions each with (a) watchable signal, (b) resolve-by date, (c) mechanism borrowed from a named comp&#x27;s death, (d) what the builder does differently; every grade carries its mover with where-to-watch. EVERY MOVER/KILL THRESHOLD SHOWS ITS BASIS: each number (&quot;90 days&quot;, &quot;above $30&quot;, &quot;70% retention&quot;) names its source — a cited comp figure, a cited norm, or an explicit &quot;our estimate, because …&quot;. Flag every bare threshold.
+3. PERSONA FIT — every projection, price point, channel and kill threshold is achievable by THIS builder specifically: within their capital and runway, using skills they have and distribution they own; the builder-idea-fit section names their real edge and their real gap, not a generic founder&#x27;s. Flag any plan step this builder could not execute (e.g. enterprise sales for a solo dev, code-heavy phases for a no-code operator).
+4. COVERAGE — all 8 sections present and each advances the causal chain; both the FOR and AGAINST case have real estate; buyer identity + price evidence stated; bottom-up TAM only. The verdict names the buyer in positioning form (for [user] in [scenario] solving [problem]) and classifies the pain (痛点/痒点/爽点) with user-voice evidence INCLUDING counter-voices where they exist — pain claims resting only on supportive quotes are cherry-picked (用锤子找钉子) and fail this axis. The comparison set covers the five roles (core/benchmark/rising/substitute/pitfall — a missing role must be declared absent, not silently skipped), and each comp unpacks WHY they did it / WHAT they did / HOW it turned out plus WHO their customers are; trajectories the founder can re-walk beat same-topic rivals (cross-domain welcome when the mechanism transfers).
+5. STRUCTURE-FOR-PARSING — section headings exactly as specified (&quot;1. THE VERDICT&quot; … &quot;8. KILL CONDITIONS&quot;); a &quot;Load-bearing numbers:&quot; line in the verdict; phases lead with a date range; kill conditions carry Signal:/Action: fields.
+6. INSPIRATION — the report tells the reader something the raw signal would not (name the one non-obvious takeaway); a skeptic can disagree with a specific premise, not a vibe.
+
+End with EXACTLY one line:
+VERDICT: PUBLISH        (all six PASS — no fix round needed)
+VERDICT: FIX — &lt;the 1-5 highest-leverage fixes, numbered, each naming the exact location and what to change&gt;</pre></details>
+<details><summary><span class="lg-title">Review loop · turn-3-fix</span><span class="lg-meta">surgical fix turn</span></summary><pre>Switch back to WRITER. Apply the reviewer&#x27;s numbered fixes to the report — surgically: change only what the review names, keep every correct sentence, number, anchor and citation exactly as it was. Do not add new claims that lack evidence anchors. Then output the COMPLETE corrected report (all 8 sections, full text — it replaces the previous draft).</pre></details>
+<details><summary><span class="lg-title">Review loop · turn-5-fix</span><span class="lg-meta">surgical fix turn</span></summary><pre>Switch back to WRITER. Apply the reviewer&#x27;s numbered fixes to the report — surgically: change only what the review names, keep every correct sentence, number, anchor and citation exactly as it was. Do not add new claims that lack evidence anchors. Then output the COMPLETE corrected report (all 8 sections, full text — it replaces the previous draft).</pre></details>
+<details><summary><span class="lg-title">Engine output · final harvest</span><span class="lg-meta">harvest.md — what the publisher received</span></summary><pre>THE VERDICT
+
+BUILD a 90-day paid proof—our estimate because one quarter bounds risk for a part-time builder—on this unproven ICP: a product for AI-platform or engineering-productivity leads at roughly 10–100-developer teams in recurring multi-agent coding runs, solving duplicated resident/subagent context as a must-solve pain; missing run-level accountability is an unproven control hypothesis. At ECC’s $19 seat price, that estimated range implies roughly $190–1,900 MRR; continue only if two teams prepay by November 30, 2026—our estimate because two is the minimum repeatability signal [s2-everything-claude-code-ecc]. The strongest reason is multiplicative waste: one practitioner called startup context “the killer,” another observed 1.14B of 2.25B tokens from two inherited subagents [S0 pain listening (DEV Community)] [S0 pain listening (LangWatch blog)]. Counter-voices report that disciplined scoping, .claudeignore, and aggressive skill pruning can solve much of the individual problem [S0 pain listening (DEV Community)] [S0 pain listening (X)]. The gravest risk is weak paid value behind obvious waste.
+
+Load-bearing numbers:
+1.14B of 2.25B tokens from two subagents; 1.9M of 23.5M tokens (8.0%) recoverable across the founder’s 107 claude-context-optimizer sessions; 3.03% ($192.06 of $7,360.53) at shipped defaults and 4.25% at maximum capability in Context Analyzer’s one-machine corpus of 73 database sessions plus 27 on-disk transcripts; ECC’s $19 per active developer monthly price [s2-claude-context-optimizer] [s2-context-analyzer] [s2-everything-claude-code-ecc].
+
+THE IDEA
+
+The product connects to coding-agent traces and shows, for each run, how many tokens came from startup instructions, tools, rules, repeated file reads, and copied subagent context. It identifies material that rarely affects outcomes and recommends moving it from always-loaded context into on-demand skills, retrieval, or scoped task packets. Teams use a dashboard and CI checks instead of manually inspecting transcripts, token bills, and prompt files. Revenue comes from a free local collector plus a paid team dashboard priced per active developer or monthly analyzed runs.
+
+WHY NOW
+
+Multi-agent coding changed context from a prompt-quality issue into an operating-cost and control problem: every added agent can reload instructions, schemas, files, and inherited history, producing reported 50,000–67,000 tokens before the first prompt and, in one team, quietly tripling costs [S0 pain listening (getunblocked)] [S0 pain listening (Towards Data Science)]. The category is opening because all three direct signals are 2026-native: claude-context-optimizer’s first listed release was March 24, Context Analyzer’s original v1.0.0 tag was June 8 before its retagged PyPI publication on July 21, and ECC’s package first shipped February 11 [s2-claude-context-optimizer] [s2-context-analyzer] [s2-everything-claude-code-ecc].
+
+Who they are: the unproven ICP is an AI-platform or developer-productivity lead accountable for roughly 10–100 developers using several agent harnesses; paid discovery must identify the budget owner. How they buy: ECC proves adjacent tooling can charge $19 per active developer monthly, while Humanloop shows workloads above 1 million logs; neither source proves who pays for context measurement [s2-everything-claude-code-ecc] [s2-humanloop]. Latent-motivation hypothesis: buyers may pay for control over spend and inherited context, but the supplied voices establish waste, not a separate control budget. Test this layer.
+
+Bottom-up TAM remains a publication gate: no supplied source counts qualifying buyer organizations or paid seats. The supported formula is N teams × roughly 10–100 developers × $19 monthly, or N × roughly $2,280–22,800 ARR; N must come from an evidenced buyer source. Stars and weekly downloads cannot supply it [s2-everything-claude-code-ecc]. The scout’s closing-window hypothesis is free harness bundling; claude-context-optimizer’s August 10, 2026 release cadence makes it testable now [s2-claude-context-optimizer].
+
+THE PROJECTION
+
+Months 0–3: ship a local collector, cost decomposition, duplicate-context graph, and two-harness report. Recruit roughly 3–5 design partners and analyze roughly 100–300 runs—our estimate because each direct tool has about 100 sessions or transcripts and the builder works part-time [s2-claude-context-optimizer] [s2-context-analyzer]. Pass only if two teams show either ≥8% avoidable context, matching claude-context-optimizer, or a recurrent audit failure worth budget; two is our estimate because one is anecdotal. Infrastructure experience accelerates instrumentation; no audience makes recruitment the bottleneck.
+
+Months 4–6: add recommendation diffs, CI checks, and a third harness. Target roughly 2–5 paying teams—our estimate because they must convert from the initial pilots—at $19–39 per active developer or roughly $199–499 per team, anchored to ECC’s $19 seat price, with 50–70% eight-week retention—our estimate because recurring control must remain active in most pilots [s2-everything-claude-code-ecc]. Pass when two teams sustain ≥8% reduction for four weeks—our estimate because the result must repeat across customers and workflows. Distribution: open-source CLI, harness communities, and self-serve onboarding.
+
+Months 7–12: ship organization baselines, drift alerts, budgets, and audit receipts. Target roughly 6–12 paying teams and roughly $1K–3.5K MRR at 10–15 seats and ECC-like pricing—our estimate because it assumes about one net team monthly, not enterprise sales. Pass when at least half of month-six customers expand—our estimate because with a 2–5-team cohort, one expansion is anecdotal while half makes expansion a repeated customer path. Research automation reduces benchmark labor; expansion carries the phase.
+
+Months 13–18: concentrate on cross-harness benchmarks and proprietary recommendation evidence. Target roughly 12–24 teams and roughly $2.3K–6K MRR at $190–250 monthly per account—our estimate because it assumes one to two net teams monthly through self-serve distribution. Pass when over 60% of usage is automated and support stays below 20% of founder time—our estimates because the builder wants software, not consulting. Self-funding permits a profitable niche, not TensorZero-style venture breadth.
+
+THE COMPARISON SET
+
+Core — no qualifying company exists: the closest tools have no evidenced team buyer or paid tier.
+
+Technical reference — claude-context-optimizer, verify-direction. Why: a solo maintainer measured redundant reads. What: MIT, donations only, 92 stars, 10 forks, 107 sessions, 23.5M tokens, 8.0% recoverable, and releases from March 24 to August 10, 2026 [s2-claude-context-optimizer]. Outcome: measurable waste, not paid demand. Their buyers: none evidenced. Break: its claimed $21 monthly savings nearly equals ECC’s full $19 seat price.
+
+Technical reference — Context Analyzer, verify-direction. Why: quantify context growth before compression. What: free MIT package, 13 stars, one release, 73 sessions plus 27 transcripts, and 4.3x cost scaling [s2-context-analyzer]. Outcome: savings stop at 3.03–4.25%. Their buyers: none evidenced. Break: one-machine evidence cannot establish budget value.
+
+Benchmark — ECC, find-reference. Why: package reusable agent capability across harnesses and monetize it. What: 68 agents, 285 skills, 94 command shims, seven harnesses, $19 per active developer, 239K stars, 36.3K forks, and 3,177 weekly npm downloads [s2-everything-claude-code-ecc]. Outcome: the free and $19 paid tiers coexist; GitHub Sponsors and Pro subscriptions fund the project. Rules are always-loaded, but no revenue, conversion, retention, or ECC-specific tax is reported [s2-everything-claude-code-ecc]. Their buyers: active developers; ours hypothesizes operators. Borrow active-seat pricing and the public-repo funnel.
+
+Rising — no qualifying company exists because this startup has no launched baseline.
+
+Substitute — manual context discipline, verify-direction. Why: reduce waste without another product. What: task scoping, .claudeignore, resets, skill pruning, and dynamic retrieval [S0 pain listening (DEV Community)] [S0 pain listening (X)] [S0 pain listening (Anthropic / community docs)]. Outcome: .claudeignore reportedly cuts startup context 40–70%; resets cost 1.5–2x while finishing 4x faster [S0 pain listening (DEV Community)]. Their buyers: none; it is nearly free. Break: ours must beat it through automation and team accountability.
+
+Pitfall — Humanloop, verify-direction. Why: provide LLM evaluation and control. What: two-member, 50-run, 10K-log trial; migration support above 1 million logs [s2-humanloop]. Outcome: billing stopped July 30, 2025, and the platform sunset September 8, 2025 after acquisition. Their buyers: broad LLM teams; ours is coding-agent infrastructure. Lesson: strategic absorption can close a standalone layer—an inference, not a reported cause.
+
+Pitfall — TensorZero, find-reference. Why: build open-source LLMOps plus paid Autopilot. What: $7.3M raised; claimed Fortune 10 use and about 1% of global LLM API spend [s2-tensorzero]. Outcome: archived June 12, 2026; remaining capital returned, with no stated cause. Their buyers: broad LLM infrastructure teams. Lesson: reach and funding do not prove paid indispensability.
+
+THE SCOUT&#x27;S GRADES
+
+Market Timing — B. MOVER: up to A if three of five teams show ≥8% avoidable context—our estimate because a majority across five is the smallest practical cross-team test, while 8.0% is claude-context-optimizer’s benchmark; down to C if the median is ≤4.25%, Context Analyzer’s maximum. Watch product telemetry by February 28, 2027.
+
+Builder-Idea Fit — A-. MOVER: up to A when two harness adapters work without customer-specific code—our estimate because two proves portability while fitting a side project; down to B if one harness exceeds 70% of runs—our estimate because vendor dependence then dominates. Watch adapter maintenance and run mix.
+
+Moat — C. MOVER: up to B after 100K runs across at least 20 teams and &gt;30% recommendation acceptance—our estimate because cross-company outcome data becomes harder to copy; down to D when a free direct comp ships equivalent recommendations. Watch claude-context-optimizer, Context Analyzer, and ECC releases.
+
+Distribution Risk — D. MOVER: up to C at five paying teams by month nine—our estimate because that exceeds the initial pilots without assuming enterprise sales; down to E if &gt;70% of activations require founder calls—our estimate because that cannot scale beside a day job. Watch CRM and onboarding telemetry.
+
+BUILDER-IDEA FIT
+
+This builder sees the gap through lived orchestration: he operates agent teams and understands startup prompts, inherited subagent state, tool schemas, and the difference between resident rules and on-demand skills. The median entrant sees an API bill; he can trace which orchestration decision produced it, instrument the harness, and test recommendations against real runs. Existing data corpora and research agents let him build a benchmark loop without a large analyst team. The missing role is developer-tools distribution and enterprise procurement: he lacks an audience, a sales motion, and buyer relationships with platform leads.
+
+KILL CONDITIONS
+
+Savings-ceiling kill. Signal: by February 28, 2027—the month-six gate—median avoidable cost across five teams is ≤4.25% and no control incident wins budget; five is our pilot-capacity estimate, while 4.25% is Context Analyzer’s maximum. Mechanism: TensorZero archived after spending less than half its $7.3M raise and returned the remainder; this documents capital-preserving shutdown before cash exhaustion, not management’s reason [s2-tensorzero]. Action: open-source the collector, test governance for one final month—our bound on pivot drift—then stop.
+
+Platform-capture kill. Signal: by November 30, 2026—the paid-proof gate—a free tool ships equivalent accounting and recommendations while fewer than two teams prepay; two is our minimum-repeatability estimate. Mechanism: Humanloop sunset after acquisition and called Anthropic the ideal home for its mission; the supported mechanism is strategic absorption of the standalone layer [s2-humanloop]. Action: narrow to vendor-neutral audit receipts and policy evidence; if buyers still will not prepay, pass.
+
+Distribution kill. Signal: by May 31, 2027—the month-nine gate—fewer than five teams pay after roughly 30 qualified conversations; five is our estimate because it exceeds the two-team proof and survives one churn, while 30 is our six-month workload estimate. Signal also fires if over 70% of onboarding needs founder calls—our estimate because that cannot compound. Mechanism: WhyLabs discontinued operations and open-sourced its complete platform; commercial shutdown preserved software, not subscriptions [s2-whylabs]. Action: freeze at three planned harnesses, test one self-serve channel for six weeks—our estimate to observe several cohorts—then shut.</pre></details>
+</body>
+</html>

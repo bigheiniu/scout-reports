@@ -1,0 +1,769 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Generation log — Family Chore &amp; Routine App</title>
+<script>
+(function(){try{
+  var t=localStorage.getItem('scout-theme');
+  if(!t&&window.matchMedia&&matchMedia('(prefers-color-scheme: light)').matches)t='light';
+  if(t==='light')document.documentElement.setAttribute('data-theme','light');
+}catch(e){}})();
+</script>
+<style>
+/* Two validated theme palettes behind one token set. Dark is the default
+   (works with JS disabled); html[data-theme=light] swaps every token, and the
+   baked chart SVGs follow because their colors ride the same tokens. The
+   -wash/-ring tokens replace hardcoded rgba() tints so translucent accents
+   also restyle per theme. Light values are darker steps of the same hues so
+   text/status colors keep contrast on white (violet-600/emerald-600/amber-700/
+   red-600 family). */
+:root{--bg:#0a0a0b;--surface:#131316;--surface2:#1a1a1f;--ink:#f4f4f5;
+--ink2:#a1a1aa;--ink3:#71717a;--accent:#a78bfa;--accent2:#8b5cf6;
+--good:#34d399;--warn:#fbbf24;--bad:#f87171;--border:#27272a;
+--accent-wash:rgba(167,139,250,.14);--link-line:rgba(167,139,250,.4);
+--ring:rgba(167,139,250,.35);--good-wash:rgba(52,211,153,.15);
+--warn-wash:rgba(251,191,36,.15);--bad-wash:rgba(248,113,113,.12);
+--btn-border:var(--border);--radius:12px;}
+html[data-theme=light]{--bg:#fafafa;--surface:#ffffff;--surface2:#f4f4f5;
+--ink:#18181b;--ink2:#52525b;--ink3:#71717a;--accent:#7c3aed;
+--accent2:#6d28d9;--good:#047857;--warn:#b45309;--bad:#dc2626;
+--border:#e4e4e7;
+--accent-wash:rgba(124,58,237,.10);--link-line:rgba(124,58,237,.45);
+--ring:rgba(124,58,237,.28);--good-wash:rgba(4,120,87,.12);
+--warn-wash:rgba(180,83,9,.12);--bad-wash:rgba(220,38,38,.10);
+/* the light border token (#e4e4e7) is too faint for a CONTROL's resting
+   border on white — the toggle needs the same always-visible resting
+   affordance the round-5 ↗ fix established. One step darker for buttons. */
+--btn-border:#d4d4d8;}
+*{box-sizing:border-box;}html{scroll-behavior:smooth;}
+body{margin:0;background:var(--bg);color:var(--ink);
+font:16px/1.65 "Inter",-apple-system,"Segoe UI",Roboto,sans-serif;}
+a{color:var(--accent);text-decoration:none;}a:hover{text-decoration:underline;}
+.topbar{display:flex;justify-content:space-between;align-items:center;
+max-width:1200px;margin:0 auto;padding:18px 24px;font-size:.85rem;color:var(--ink3);}
+.topbar .brand{color:var(--ink);font-weight:700;font-size:1rem;}
+.topbar-right{display:flex;align-items:center;gap:14px;}
+@media(max-width:600px){.tagline-mini{display:none;}}
+.theme-toggle{display:inline-flex;align-items:center;gap:6px;cursor:pointer;
+background:var(--surface);border:1px solid var(--btn-border);color:var(--ink2);
+font:inherit;font-size:.78rem;font-weight:600;padding:5px 12px;
+border-radius:999px;transition:border-color .15s,color .15s;}
+.theme-toggle:hover{border-color:var(--accent);color:var(--ink);}
+/* show the icon of the theme the button SWITCHES TO */
+.theme-toggle .ico-moon{display:none;}
+html[data-theme=light] .theme-toggle .ico-sun{display:none;}
+html[data-theme=light] .theme-toggle .ico-moon{display:inline;}
+.wrap{max-width:1200px;margin:0 auto;padding:12px 24px 100px;}
+.pill{display:inline-block;border:1px solid var(--border);background:var(--surface);
+color:var(--ink2);font-size:.75rem;font-weight:600;padding:3px 12px;
+border-radius:999px;margin-right:8px;}
+.pill.free{border-color:var(--good);color:var(--good);}
+.tag-chip{display:inline-block;background:var(--accent-wash);color:var(--accent);
+font-size:.72rem;font-weight:600;padding:3px 10px;border-radius:999px;
+margin-right:6px;}
+.reader-grid{display:grid;grid-template-columns:minmax(0,1fr) 240px;gap:36px;
+align-items:start;}
+@media(max-width:900px){.reader-grid{grid-template-columns:1fr;}.toc{display:none;}}
+.report-main{background:var(--surface);border:1px solid var(--border);
+border-radius:var(--radius);padding:34px 40px;min-width:0;}
+@media(max-width:600px){.report-main{padding:20px 16px;}
+.wrap{padding:12px 12px 80px;}}
+.toc{position:sticky;top:24px;font-size:.83rem;}
+.toc .toc-title{color:var(--ink3);text-transform:uppercase;letter-spacing:.08em;
+font-size:.7rem;font-weight:700;margin-bottom:10px;}
+.toc a{display:block;color:var(--ink2);padding:4px 0;border-left:2px solid var(--border);
+padding-left:12px;}
+.toc a:hover{color:var(--ink);text-decoration:none;border-left-color:var(--accent);}
+.crumb{margin-bottom:12px;font-size:.85rem;}
+.rep-head h1{font-size:clamp(1.5rem,4vw,2.1rem);margin:10px 0 6px;
+letter-spacing:-.025em;line-height:1.2;overflow-wrap:anywhere;}
+.rep-head .dek{color:var(--ink2);font-size:1rem;line-height:1.55;margin:0 0 12px;
+max-width:760px;overflow-wrap:anywhere;}
+.rep-head .meta-row{color:var(--ink3);font-size:.82rem;padding-bottom:18px;
+border-bottom:1px solid var(--border);margin-bottom:8px;}
+h2{font-size:1.4rem;font-weight:800;margin:34px 0 12px;padding-top:18px;
+border-top:1px solid var(--border);letter-spacing:-.015em;
+display:flex;align-items:baseline;gap:10px;}
+h2 .sec-n{display:inline-flex;align-items:center;justify-content:center;
+min-width:26px;height:26px;padding:0 6px;border-radius:7px;
+background:var(--surface2);border:1px solid var(--border);color:var(--accent);
+font-size:.85rem;font-weight:800;flex:none;align-self:center;}
+h2 .sec-ico{color:var(--accent);flex:none;align-self:center;opacity:.9;}
+.report-main h2:first-of-type{border-top:none;padding-top:4px;}
+p{margin:10px 0;color:var(--ink);}ul,ol{padding-left:24px;margin:10px 0;}
+li{margin:6px 0;}strong{color:var(--ink);}em{color:var(--ink2);}
+code{background:var(--surface2);border-radius:4px;padding:1px 6px;font-size:.85em;}
+a:not(.cite){text-decoration:underline;text-decoration-color:var(--link-line);
+text-underline-offset:2px;text-decoration-thickness:1px;}
+a:not(.cite):hover{text-decoration-color:var(--accent);}
+a.cite{color:var(--accent);font-weight:700;font-size:.78em;vertical-align:super;
+text-decoration:none;padding:0 1px;}
+a.cite:hover{text-decoration:underline;}
+li.ref-hit{background:var(--accent-wash);border-radius:6px;transition:background 1.2s;}
+.dt{color:var(--accent);font-weight:600;white-space:nowrap;}
+.thr{color:var(--ink);font-weight:700;}
+.prose-card{background:var(--surface2);border:1px solid var(--border);
+border-radius:10px;padding:4px 18px 10px;margin:12px 0;}
+.prose-card .lede{color:var(--ink);font-weight:600;font-size:1.02rem;
+line-height:1.6;margin:12px 0 8px;}
+.verdict-card{background:var(--surface2);border:1px solid var(--accent2);
+border-radius:10px;padding:14px 18px;margin:14px 0;font-weight:600;}
+.verdict-card .k{color:var(--accent);font-size:.7rem;text-transform:uppercase;
+letter-spacing:.06em;font-weight:800;margin-bottom:6px;}
+.metric-strip{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));
+gap:10px;margin:16px 0 6px;}
+.metric-strip .stat{background:var(--surface2);border:1px solid var(--border);
+border-radius:10px;padding:12px 14px;}
+.metric-strip .stat .v{font-size:1.15rem;font-weight:800;letter-spacing:-.01em;}
+.metric-strip .stat .k{color:var(--ink2);font-size:.72rem;margin-top:3px;}
+.metric-strip .stat .kq{color:var(--ink3);font-size:.68rem;margin-top:1px;}
+.chart{margin:16px 0 8px;padding:0;background:var(--surface2);
+border:1px solid var(--border);border-radius:10px;padding:16px 18px 10px;}
+.chart figcaption{color:var(--ink3);font-size:.75rem;margin-top:8px;}
+/* keep chart text legible on phones: rather than let the 720-wide SVG scale
+   its labels down to ~4px, give the figure a min-width and scroll horizontally
+   below that so the type never drops under a readable floor. */
+.chart svg{min-width:440px;}
+.chart{overflow-x:auto;}
+.comp-table{width:100%;border-collapse:collapse;margin:14px 0;font-size:.9rem;
+table-layout:fixed;}
+/* fixed layout + explicit column weights: the two prose columns (mechanism /
+   why-it-breaks) carry the substance and get the width; a long compound
+   company name ("Hacker News/Y Combinator moderation") WRAPS instead of
+   claiming half the table and starving the prose into one-word lines. */
+.comp-table col.c-company{width:17%;}
+.comp-table col.c-role{width:11%;}
+.comp-table col.c-mech{width:34%;}
+.comp-table col.c-breaks{width:33%;}
+.comp-table col.c-ref{width:5%;}
+.comp-table th{text-align:left;color:var(--ink3);font-size:.7rem;
+text-transform:uppercase;letter-spacing:.06em;font-weight:700;padding:8px 12px;
+border-bottom:1px solid var(--border);}
+.comp-table td{padding:11px 12px;border-bottom:1px solid var(--border);
+vertical-align:top;color:var(--ink2);overflow-wrap:break-word;}
+.comp-table td.company{color:var(--ink);font-weight:700;}
+.comp-table td.mech{color:var(--ink);}
+.role-pill{display:inline-block;font-size:.7rem;font-weight:700;padding:2px 9px;
+border-radius:999px;white-space:nowrap;}
+.role-pill.model{background:var(--good-wash);color:var(--good);}
+.role-pill.caution{background:var(--warn-wash);color:var(--warn);}
+/* v3 five-role taxonomy: positive-reference roles ride the good wash,
+   substitute is neutral-accent, pitfall rides the bad wash — the word is
+   always on the pill, color never the sole carrier */
+.role-pill.core,.role-pill.benchmark,.role-pill.rising{
+background:var(--good-wash);color:var(--good);}
+.role-pill.substitute{background:var(--accent-wash);color:var(--accent);}
+.role-pill.pitfall{background:var(--bad-wash);color:var(--bad);}
+.role-pill.reference{background:var(--surface2);color:var(--ink2);
+border:1px solid var(--border);}
+/* v3 layered comp table: five analysis columns; company column narrow */
+.comp-v3 col.c3-company{width:16%;}
+.comp-v3 col.c3-why{width:19%;}
+.comp-v3 col.c3-what{width:25%;}
+.comp-v3 col.c3-outcome{width:21%;}
+.comp-v3 col.c3-buyers{width:19%;}
+.comp-v3 td{font-size:.85rem;}
+.comp-v3 td.company{white-space:normal;}
+.comp-v3 td.company .role-pill{margin-top:6px;}
+.comp-purpose{color:var(--ink3);font-size:.68rem;margin-top:4px;
+text-transform:uppercase;letter-spacing:.04em;}
+.comp-absent{color:var(--ink2);font-size:.85rem;margin:8px 0;}
+.comp-absent .role-pill{margin-right:6px;}
+.comp-table td .na{color:var(--ink3);}
+.comp-table td .cond{color:var(--good);font-weight:700;font-size:.7rem;
+text-transform:uppercase;letter-spacing:.04em;margin-right:4px;}
+@media(max-width:680px){
+.comp-table,.comp-table tbody,.comp-table tr,.comp-table td{display:block;width:100%;}
+.comp-table thead{display:none;}
+.comp-table tr{background:var(--surface2);border:1px solid var(--border);
+border-radius:10px;margin:10px 0;padding:6px 4px;}
+.comp-table td{border:none;padding:6px 14px;}
+.comp-table td::before{content:attr(data-label);display:block;color:var(--ink3);
+font-size:.66rem;text-transform:uppercase;letter-spacing:.06em;font-weight:700;
+margin-bottom:2px;}
+.comp-table td.company{white-space:normal;}}
+.phase-stack{display:flex;flex-direction:column;gap:10px;margin:14px 0;}
+.phase-card{background:var(--surface2);border:1px solid var(--border);
+border-radius:10px;padding:12px 16px;border-left:3px solid var(--accent2);}
+.phase-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:4px;}
+.phase-n{background:var(--accent2);color:#fff;font-size:.7rem;font-weight:800;
+border-radius:6px;padding:1px 8px;}
+.phase-when{color:var(--ink);font-weight:700;font-size:.9rem;}
+.phase-mrr{margin-left:auto;color:var(--accent);font-weight:800;font-size:.85rem;}
+.phase-body{color:var(--ink2);font-size:.9rem;}
+.kill-card{background:var(--surface2);border-left:3px solid var(--bad);
+border-radius:0 10px 10px 0;padding:10px 16px;margin:10px 0;}
+.kill-title{color:var(--ink);font-weight:800;font-size:.9rem;margin-bottom:3px;}
+.kill-body{color:var(--ink2);font-size:.9rem;}
+.disc-note{color:var(--ink3);font-size:.8rem;font-style:italic;margin:6px 0 12px;}
+.disc-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));
+gap:12px;margin:10px 0;}
+.disc-card{background:var(--surface2);border:1px solid var(--border);
+border-radius:10px;padding:12px 16px;}
+.disc-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap;
+margin-bottom:6px;font-size:.75rem;}
+.disc-platform{display:inline-flex;align-items:center;gap:5px;
+color:var(--accent);font-weight:700;}
+.disc-meta{color:var(--ink3);}
+.labeled-claim{margin:10px 0;}
+.claim-label{display:inline-block;font-size:.7rem;font-weight:800;
+letter-spacing:.06em;text-transform:uppercase;color:var(--accent);
+background:var(--accent-wash);border-radius:6px;padding:1px 8px;
+margin-right:6px;vertical-align:1px;}
+.disc-verify{font-size:.68rem;font-weight:700;padding:1px 7px;
+border-radius:999px;border:1px solid var(--border);white-space:nowrap;}
+.disc-verify.ok{color:var(--good);}
+.disc-verify.bad{color:var(--bad);}
+.disc-verify.na{color:var(--ink3);font-weight:400;}
+.disc-src{margin-left:auto;font-size:.72rem;}
+.disc-quote{margin:0;color:var(--ink2);font-size:.88rem;line-height:1.55;
+border-left:2px solid var(--border);padding-left:12px;}
+.refs{font-size:.86rem;color:var(--ink2);}
+.refs li{margin:8px 0;}
+.ref-url{display:block;color:var(--ink3);font-size:.76rem;word-break:break-all;}
+.tools-note{color:var(--ink3);font-size:.8rem;font-style:italic;}
+footer{max-width:1200px;margin:40px auto 0;padding:0 24px;color:var(--ink3);
+font-size:.78rem;}
+
+body{max-width:960px;margin:0 auto;padding:24px;}
+.lg-head{margin-bottom:18px;}
+.lg-head h1{font-size:1.3rem;margin:6px 0;}
+.lg-head p{color:var(--ink3);font-size:.85rem;}
+details{background:var(--surface);border:1px solid var(--border);
+border-radius:10px;margin:10px 0;overflow:hidden;}
+summary{cursor:pointer;padding:10px 16px;display:flex;gap:12px;
+align-items:baseline;flex-wrap:wrap;}
+summary:hover{background:var(--surface2);}
+.lg-title{font-weight:700;}
+.lg-meta{color:var(--ink3);font-size:.78rem;}
+details pre{margin:0;padding:14px 16px;background:var(--surface2);
+border-top:1px solid var(--border);overflow-x:auto;font-size:.78rem;
+line-height:1.5;white-space:pre-wrap;word-break:break-word;}
+</style>
+</head>
+<body>
+<div class="lg-head"><div class="crumb"><a href="20260811-harmonia-family-chore-routines-non-technical-operator.html">← Back to the report</a></div><h1>Generation log</h1><p>Every prompt this report's pipeline sent and every output it received, verbatim — the full provenance behind “Family Chore &amp; Routine App”. Text is shown raw (escaped), exactly as sent/received.</p></div>
+<details><summary><span class="lg-title">Job metadata</span><span class="lg-meta">candidate.json</span></summary><pre>{
+ &quot;idea&quot;: &quot;A family chore and routine app co-designed with children, with per-child reward systems, a genuinely child-different UI, and ambient physical outputs (printable charts) — targeting parent retention as the real bottleneck, not child engagement&quot;,
+ &quot;focus_title&quot;: &quot;Family Chore &amp; Routine App&quot;,
+ &quot;tags&quot;: [
+  &quot;consumer&quot;,
+  &quot;ops-tooling&quot;
+ ],
+ &quot;persona&quot;: &quot;non-technical-operator&quot;,
+ &quot;pipeline&quot;: &quot;staged&quot;,
+ &quot;signal&quot;: {
+  &quot;source&quot;: &quot;Daily SideProject &amp; RoastMyIdea Watch digest 2026-08-10 (Reddit via ChatGPT scheduled task)&quot;,
+  &quot;url&quot;: &quot;https://www.reddit.com/r/SideProject/comments/1vkczso/my_wife_taped_a_chore_chart_to_the_fridge_i_said/&quot;,
+  &quot;points&quot;: 0,
+  &quot;date&quot;: &quot;2026-08-10&quot;,
+  &quot;excerpt&quot;: &quot;~300 family installs; sharpest criticism: the paper chart on the fridge is better BECAUSE it&#x27;s not an app; builder added printable export&quot;
+ },
+ &quot;queued_at&quot;: &quot;2026-08-11T00:15:44-0700&quot;,
+ &quot;state&quot;: &quot;published&quot;,
+ &quot;published_at&quot;: &quot;2026-08-11T02:51:05-0700&quot;
+}</pre></details>
+<details><summary><span class="lg-title">S1 · landscape prompt</span><span class="lg-meta">engine: grok</span></summary><pre>You are a research tool, not a writer. Map the competitive landscape for this product idea. Do not evaluate it and do not write prose — return ONLY the structured list below.
+
+IDEA: A family chore and routine app co-designed with children, with per-child reward systems, a genuinely child-different UI, and ambient physical outputs (printable charts) — targeting parent retention as the real bottleneck, not child engagement
+
+Find (search the web as needed):
+- LIVE products/companies doing this or adjacent to it (aim for 5-8)
+- DEAD attempts: companies/projects that tried and shut down or pivoted (aim for 2-4)
+- SUBSTITUTES: what the target user does today instead (2-3)
+
+Return EXACTLY this format, one line per entity, no other text:
+LIVE | &lt;name&gt; | &lt;url&gt; | &lt;one-line: what it is + any public number you saw (price, users, funding)&gt;
+DEAD | &lt;name&gt; | &lt;url&gt; | &lt;one-line: what it was + why/when it ended&gt;
+SUB  | &lt;name&gt; | &lt;url or &quot;none&quot;&gt; | &lt;one-line: what the user does instead&gt;</pre></details>
+<details><summary><span class="lg-title">S1 · parsed entities</span><span class="lg-meta">s1-landscape.json</span></summary><pre>[
+ {
+  &quot;kind&quot;: &quot;LIVE&quot;,
+  &quot;name&quot;: &quot;Joon&quot;,
+  &quot;url&quot;: &quot;https://www.joonapp.io/&quot;,
+  &quot;note&quot;: &quot;Separate parent app and child virtual-pet game turns chores and routines into quests; 200,000+ families, 1M+ tasks completed, free tier and $12.99/month premium.&quot;
+ },
+ {
+  &quot;kind&quot;: &quot;LIVE&quot;,
+  &quot;name&quot;: &quot;S&#x27;moresUp&quot;,
+  &quot;url&quot;: &quot;https://www.smoresup.com/&quot;,
+  &quot;note&quot;: &quot;Family chore, routine, points, rewards and allowance platform with a streamlined kid dashboard; 300,000 families have tried it, 10M+ chores tracked, $9.99/month premium.&quot;
+ },
+ {
+  &quot;kind&quot;: &quot;LIVE&quot;,
+  &quot;name&quot;: &quot;Skylight Calendar&quot;,
+  &quot;url&quot;: &quot;https://myskylight.com/calendar/&quot;,
+  &quot;note&quot;: &quot;Touchscreen wall or counter family hub with multi-person chore charts and star-powered rewards; used by 1M+ families across 10-, 15- and 27-inch models.&quot;
+ },
+ {
+  &quot;kind&quot;: &quot;LIVE&quot;,
+  &quot;name&quot;: &quot;Hearth Display&quot;,
+  &quot;url&quot;: &quot;https://hearthdisplay.com/&quot;,
+  &quot;note&quot;: &quot;Wall-mounted family display with kid-friendly routines, stars and personalized rewards; 4.7/5 from 786 reviews and a required $9/month membership.&quot;
+ },
+ {
+  &quot;kind&quot;: &quot;LIVE&quot;,
+  &quot;name&quot;: &quot;ReadySet&quot;,
+  &quot;url&quot;: &quot;https://readyset.do/&quot;,
+  &quot;note&quot;: &quot;Visual countdown routine app built with the founder&#x27;s two children, with multi-child progress and collectible sticker rewards; $3.99/month, $19.99/year or $49.99 lifetime.&quot;
+ },
+ {
+  &quot;kind&quot;: &quot;LIVE&quot;,
+  &quot;name&quot;: &quot;Happy Kids Timer&quot;,
+  &quot;url&quot;: &quot;https://happykidstimer.com/&quot;,
+  &quot;note&quot;: &quot;Child-operated visual timer for morning and bedtime routines with stars, real-world rewards and printable certificates; 4.3/5 from 1.2K App Store ratings.&quot;
+ },
+ {
+  &quot;kind&quot;: &quot;LIVE&quot;,
+  &quot;name&quot;: &quot;Chorsee&quot;,
+  &quot;url&quot;: &quot;https://apps.apple.com/us/app/chorsee-chores-tracker/id1611068600&quot;,
+  &quot;note&quot;: &quot;Family chore and allowance tracker with admin and child modes, per-person profiles, rotating tasks, photo proof and custom rewards; 4.6/5 from 11K ratings.&quot;
+ },
+ {
+  &quot;kind&quot;: &quot;LIVE&quot;,
+  &quot;name&quot;: &quot;BusyKid&quot;,
+  &quot;url&quot;: &quot;https://busykid.com/&quot;,
+  &quot;note&quot;: &quot;Chore-to-allowance app with kid debit cards, saving, giving and investing; $4/month billed annually for up to five children.&quot;
+ },
+ {
+  &quot;kind&quot;: &quot;DEAD&quot;,
+  &quot;name&quot;: &quot;ChoreMonster&quot;,
+  &quot;url&quot;: &quot;https://en.wikipedia.org/wiki/ChoreMonster&quot;,
+  &quot;note&quot;: &quot;Separate parent and child chore apps with points, rewards and collectible monsters; became defunct in 2018.&quot;
+ },
+ {
+  &quot;kind&quot;: &quot;DEAD&quot;,
+  &quot;name&quot;: &quot;OurHome (original)&quot;,
+  &quot;url&quot;: &quot;https://ourhomeapp.com/&quot;,
+  &quot;note&quot;: &quot;Free family organizer built around chores, points and rewards; removed from Google Play in September 2023 and no longer available in either major app store.&quot;
+ },
+ {
+  &quot;kind&quot;: &quot;DEAD&quot;,
+  &quot;name&quot;: &quot;My Job Chart&quot;,
+  &quot;url&quot;: &quot;https://busykid.com/about-busykid/&quot;,
+  &quot;note&quot;: &quot;Online chore-and-allowance app launched in 2011; after nearly seven years it pivoted and rebranded into BusyKid.&quot;
+ },
+ {
+  &quot;kind&quot;: &quot;DEAD&quot;,
+  &quot;name&quot;: &quot;ThreeJars&quot;,
+  &quot;url&quot;: &quot;https://www.threejars.com.s3-website-us-east-1.amazonaws.com/&quot;,
+  &quot;note&quot;: &quot;Online chore-linked allowance service using Save, Spend and Share jars; shut down in 2021 because ongoing operating costs were unsustainable.&quot;
+ },
+ {
+  &quot;kind&quot;: &quot;SUB&quot;,
+  &quot;name&quot;: &quot;Printable chore and reward charts&quot;,
+  &quot;url&quot;: &quot;https://www.canva.com/graphs/templates/chore-chart/&quot;,
+  &quot;note&quot;: &quot;Parent customizes and prints a weekly chart, then tracks each child&#x27;s completion with checks, stars or stickers.&quot;
+ },
+ {
+  &quot;kind&quot;: &quot;SUB&quot;,
+  &quot;name&quot;: &quot;Fridge whiteboard or magnetic chart&quot;,
+  &quot;url&quot;: &quot;none&quot;,
+  &quot;note&quot;: &quot;Parent keeps an always-visible household chart and manually assigns tasks, moves magnets and awards rewards.&quot;
+ },
+ {
+  &quot;kind&quot;: &quot;SUB&quot;,
+  &quot;name&quot;: &quot;Verbal reminders plus ad hoc rewards&quot;,
+  &quot;url&quot;: &quot;none&quot;,
+  &quot;note&quot;: &quot;Parent repeatedly prompts each child, checks chores in person and grants cash, screen time or privileges informally.&quot;
+ }
+]</pre></details>
+<details><summary><span class="lg-title">S2 · choremonster</span><span class="lg-meta">engine: perplexity</span></summary><pre>You are a research tool. Collect VERIFIED FACTS about ChoreMonster (https://en.wikipedia.org/wiki/ChoreMonster) relevant to evaluating this idea: A family chore and routine app co-designed with children, with per-child reward systems, a genuinely child-different UI, and ambient physical outputs (printable charts) — targeting parent retention as the real bottleneck, not child engagement
+
+Focus: when and why it shut down, what it charged, what scale it reached, the stated failure mechanism.
+
+Rules: search the web; every fact must come from a page you actually found; prefer primary sources (the company&#x27;s own site, official announcements, the founder&#x27;s post-mortem). NO estimates, NO inference, NO prose.
+
+Return EXACTLY this format, one fact per line, 3-8 lines:
+FACT | &lt;the fact in one sentence, with its number/date&gt; | &lt;the exact URL it came from&gt; | &lt;verbatim quote from that page, &lt;=25 words&gt;</pre></details>
+<details><summary><span class="lg-title">S2 · joon</span><span class="lg-meta">engine: claude</span></summary><pre>You are a research tool. Collect VERIFIED FACTS about Joon (https://www.joonapp.io/) relevant to evaluating this idea: A family chore and routine app co-designed with children, with per-child reward systems, a genuinely child-different UI, and ambient physical outputs (printable charts) — targeting parent retention as the real bottleneck, not child engagement
+
+Focus: current pricing (exact numbers), traction (users/revenue/stars/downloads), founding/funding facts.
+
+Rules: search the web; every fact must come from a page you actually found; prefer primary sources (the company&#x27;s own site, official announcements, the founder&#x27;s post-mortem). NO estimates, NO inference, NO prose.
+
+Return EXACTLY this format, one fact per line, 3-8 lines:
+FACT | &lt;the fact in one sentence, with its number/date&gt; | &lt;the exact URL it came from&gt; | &lt;verbatim quote from that page, &lt;=25 words&gt;</pre></details>
+<details><summary><span class="lg-title">S2 · my job chart</span><span class="lg-meta">engine: perplexity</span></summary><pre>You are a research tool. Collect VERIFIED FACTS about My Job Chart (https://busykid.com/about-busykid/) relevant to evaluating this idea: A family chore and routine app co-designed with children, with per-child reward systems, a genuinely child-different UI, and ambient physical outputs (printable charts) — targeting parent retention as the real bottleneck, not child engagement
+
+Focus: when and why it shut down, what it charged, what scale it reached, the stated failure mechanism.
+
+Rules: search the web; every fact must come from a page you actually found; prefer primary sources (the company&#x27;s own site, official announcements, the founder&#x27;s post-mortem). NO estimates, NO inference, NO prose.
+
+Return EXACTLY this format, one fact per line, 3-8 lines:
+FACT | &lt;the fact in one sentence, with its number/date&gt; | &lt;the exact URL it came from&gt; | &lt;verbatim quote from that page, &lt;=25 words&gt;</pre></details>
+<details><summary><span class="lg-title">S2 · ourhome original</span><span class="lg-meta">engine: perplexity</span></summary><pre>You are a research tool. Collect VERIFIED FACTS about OurHome (original) (https://ourhomeapp.com/) relevant to evaluating this idea: A family chore and routine app co-designed with children, with per-child reward systems, a genuinely child-different UI, and ambient physical outputs (printable charts) — targeting parent retention as the real bottleneck, not child engagement
+
+Focus: when and why it shut down, what it charged, what scale it reached, the stated failure mechanism.
+
+Rules: search the web; every fact must come from a page you actually found; prefer primary sources (the company&#x27;s own site, official announcements, the founder&#x27;s post-mortem). NO estimates, NO inference, NO prose.
+
+Return EXACTLY this format, one fact per line, 3-8 lines:
+FACT | &lt;the fact in one sentence, with its number/date&gt; | &lt;the exact URL it came from&gt; | &lt;verbatim quote from that page, &lt;=25 words&gt;</pre></details>
+<details><summary><span class="lg-title">S2 · s moresup</span><span class="lg-meta">engine: claude</span></summary><pre>You are a research tool. Collect VERIFIED FACTS about S&#x27;moresUp (https://www.smoresup.com/) relevant to evaluating this idea: A family chore and routine app co-designed with children, with per-child reward systems, a genuinely child-different UI, and ambient physical outputs (printable charts) — targeting parent retention as the real bottleneck, not child engagement
+
+Focus: current pricing (exact numbers), traction (users/revenue/stars/downloads), founding/funding facts.
+
+Rules: search the web; every fact must come from a page you actually found; prefer primary sources (the company&#x27;s own site, official announcements, the founder&#x27;s post-mortem). NO estimates, NO inference, NO prose.
+
+Return EXACTLY this format, one fact per line, 3-8 lines:
+FACT | &lt;the fact in one sentence, with its number/date&gt; | &lt;the exact URL it came from&gt; | &lt;verbatim quote from that page, &lt;=25 words&gt;</pre></details>
+<details><summary><span class="lg-title">S2 · threejars</span><span class="lg-meta">engine: perplexity</span></summary><pre>You are a research tool. Collect VERIFIED FACTS about ThreeJars (https://www.threejars.com.s3-website-us-east-1.amazonaws.com/) relevant to evaluating this idea: A family chore and routine app co-designed with children, with per-child reward systems, a genuinely child-different UI, and ambient physical outputs (printable charts) — targeting parent retention as the real bottleneck, not child engagement
+
+Focus: when and why it shut down, what it charged, what scale it reached, the stated failure mechanism.
+
+Rules: search the web; every fact must come from a page you actually found; prefer primary sources (the company&#x27;s own site, official announcements, the founder&#x27;s post-mortem). NO estimates, NO inference, NO prose.
+
+Return EXACTLY this format, one fact per line, 3-8 lines:
+FACT | &lt;the fact in one sentence, with its number/date&gt; | &lt;the exact URL it came from&gt; | &lt;verbatim quote from that page, &lt;=25 words&gt;</pre></details>
+<details><summary><span class="lg-title">S3 · gap: demand signal</span><span class="lg-meta">engine: perplexity</span></summary><pre>You are a research tool filling ONE specific evidence gap for this idea: A family chore and routine app co-designed with children, with per-child reward systems, a genuinely child-different UI, and ambient physical outputs (printable charts) — targeting parent retention as the real bottleneck, not child engagement
+
+GAP (VERDICT: quantified demand (votes/points/comments)): Find quantified public demand for this: forum threads, launch posts, or surveys with vote/comment/response counts.
+
+Search the web. Return EXACTLY this format, 1-4 lines, nothing else:
+FACT | &lt;the fact in one sentence, with its number/date&gt; | &lt;the exact URL it came from&gt; | &lt;verbatim quote from that page, &lt;=25 words&gt;</pre></details>
+<details><summary><span class="lg-title">Verified evidence store (42 rows)</span><span class="lg-meta">research/evidence.json — S2+S3 outputs, parsed</span></summary><pre>[E28123e689a] In 2018, after shopping ChoreMonster for sale, founder Chris Bergman took an acquihire deal with Verizon.
+    ← https://podcasts.apple.com/de/podcast/chris-bergman-on-choremonster-after-the-exit-episode-4/id1504488442?i=1000495408196
+    ““After shopping the company around for sale in 2018 he ended up taking an acquihire deal with Verizon in 2018.””  (s2-choremonster, 2026-08-11)
+
+[Ecd44fb87ac] ChoreMonster had no updated releases after 2018.
+    ← https://en.wikipedia.org/wiki/ChoreMonster
+    ““No updated releases since 2018.””  (s2-choremonster, 2026-08-11)
+
+[E54652a3cf4] ChoreMonster offered a $4.99-per-month premium subscription at its December 2012 public debut.
+    ← https://www.reuters.com/article/business/choremonster-makes-kids-beg-for-chores-in-exchange-for-rewards-idUS3234331119/
+    ““a premium subscription can be obtained for $4.99 per month.””  (s2-choremonster, 2026-08-11)
+
+[E4408d4122b] In April 2014, ChoreMonster 2.0 eliminated subscription fees and became free.
+    ← https://techcrunch.com/2014/04/03/choremonster-an-app-to-get-kids-to-do-their-share-now-free-parents-rejoice/
+    ““No subscription fees. The app is now totally free.””  (s2-choremonster, 2026-08-11)
+
+[E9927dcd4f7] ChoreMonster said its free 2014 version monetized through branded sponsorship videos.
+    ← https://techcrunch.com/2014/04/03/choremonster-an-app-to-get-kids-to-do-their-share-now-free-parents-rejoice/
+    ““The new version monetizes via branded sponsorship videos.””  (s2-choremonster, 2026-08-11)
+
+[E8ba8bfa9e8] In August 2016, FamilyTech stated that ChoreMonster was powered by over 2.4 million users and had completed over 20 million chores.
+    ← https://laopinion.com/latinowire/choremonster-launches-new-apps-for-teens-and-parents-grows-into-familytech/
+    ““ChoreMonster, the beloved app powered by over 2.4 million users””  (s2-choremonster, 2026-08-11)
+
+[E9c3ccdf7b4] Joon&#x27;s premium subscription costs $12.99/month or $89.99/year, with a permanently free tier and a 7-day trial
+    ← https://www.joonapp.io/
+    “&quot;you can select between either a monthly plan for $12.99 USD or an annual plan starting at $89.99 USD&quot;”  (s2-joon, 2026-08-11)
+
+[Ebcadc8c3cb] Joon&#x27;s parent iOS app holds a 4.7 average from 6.6K ratings, at version 5.00, as of Aug 11, 2026
+    ← https://apps.apple.com/us/app/joon-kids-adhd-chore-tracker/id1482225056
+    “&quot;4.7 out of 5 6.6K Ratings&quot;”  (s2-joon, 2026-08-11)
+
+[Ed2999d9703] Joon&#x27;s Android parent app shows 10K+ downloads on Google Play, last updated Jul 30, 2026
+    ← https://play.google.com/store/apps/details?id=com.joon.android&amp;hl=en_US
+    “&quot;10K+ Downloads&quot;”  (s2-joon, 2026-08-11)
+
+[E1a2c80b811] Forbes&#x27; 30 Under 30 profile (last updated Jan 1, 2024) lists $6.4M raised and $1.5M year-to-date revenue
+    ← https://www.forbes.com/profile/joon/
+    “&quot;With $6.4 million in funding from investors such as Y Combinator and Goodwater Capital, Joon has booked $1.5 million in year-to-date revenue.&quot;”  (s2-joon, 2026-08-11)
+
+[E35855a983c] The same Forbes profile reports 20,000 paying customers and clinical tools deployed in over 800 clinics as of Jan 2024
+    ← https://www.forbes.com/profile/joon/
+    “&quot;Joon is used by 20,000 paying customers and has developed clinical tools used at over 800 clinics.&quot;”  (s2-joon, 2026-08-11)
+
+[E82c22bc687] CEO Isaac Eaves stated Joon launched January 2022, went through Y Combinator, and raised $2.1M
+    ← https://medium.com/authority-magazine/health-tech-isaac-eaves-on-how-joons-technology-can-make-an-important-impact-on-our-overall-b82393b95cdf
+    “&quot;After launching Joon in January 2022 they went through Y Combinator and raised $2.1M in venture capital.&quot;”  (s2-joon, 2026-08-11)
+
+[E43025a3d1f] A 2023 Chattanooga Chamber profile reports Joon reached over 5,000 paid users since January of that year
+    ← https://chattanoogachamber.com/brick-by-brick-building-chattanoogas-startup-scene/
+    “&quot;Launched in 2020, the app has garnered over 5,000 paid users since January.&quot;”  (s2-joon, 2026-08-11)
+
+[E988f973254] A 2026 third-party review states Joon reached 500,000+ users and 18,000 subscribers, with $6.4M raised in October 2023 led by MaC Venture Capital and Dune Ventures
+    ← https://www.choosingtherapy.com/joon-app-review/
+    “&quot;it has reached over 500,000 users and 18,000 subscribers. In October 2023, the company secured $6.4 million in funding&quot;”  (s2-joon, 2026-08-11)
+
+[E8db443f486] My Job Chart began in January 2011 as an online chore-and-allowance app created by Gregg Murset.
+    ← https://busykid.com/about-busykid/
+    ““In January of 2011, Gregg Murset, a father of six… developed My Job Chart””  (s2-my-job-chart, 2026-08-11)
+
+[E781a7adca2] My Job Chart did not shut down; nearly seven years after 2011, it evolved into BusyKid.
+    ← https://busykid.com/about-busykid/
+    ““Nearly seven years later… My Job Chart had to evolve into BusyKid””  (s2-my-job-chart, 2026-08-11)
+
+[Efb75fb650a] BusyKid stated that My Job Chart evolved because technology, families, and children’s reward expectations had changed.
+    ← https://busykid.com/about-busykid/
+    ““Technology evolved, families evolved, and so, My Job Chart had to evolve””  (s2-my-job-chart, 2026-08-11)
+
+[Ea82ee01cbd] The stated replacement rationale was improved security, technology, features, and economics.
+    ← https://busykid.com/about-busykid/
+    ““with better security, technology, features and economics solution.””  (s2-my-job-chart, 2026-08-11)
+
+[E2197647a0d] In 2018, My Job Chart was described as a free app with nearly one million users.
+    ← https://www.raisingarizonakids.com/2018/01/resolve-to-teach-your-kids-financial-skills-this-year/
+    ““a free app that had nearly a million users.””  (s2-my-job-chart, 2026-08-11)
+
+[E52e4e6d717] BusyKid launched in fall 2017 as a more sophisticated My Job Chart version and charged parents $14.95 annually.
+    ← https://www.raisingarizonakids.com/2018/01/resolve-to-teach-your-kids-financial-skills-this-year/
+    ““launched this fall as a more sophisticated version of My Job Chart.””  (s2-my-job-chart, 2026-08-11)
+
+[E23ef3705f2] OurHome co-founder Jules Malseed Harris lists his CEO role as beginning in July 2014 and continuing to the present.
+    ← https://www.linkedin.com/in/jules-malseed-harris-9662728
+    ““Co-founder &amp; CEO OurHome July 2014 - Present””  (s2-ourhome-original, 2026-08-11)
+
+[Ed843048c9d] The original developer marketed OurHome as a free family chore app in December 2014.
+    ← https://www.reddit.com/r/iphone/comments/2nm1bz/parents_with_iphones_we_built_ourhome_for_you_a/
+    ““We built OurHome for you - a free app””  (s2-ourhome-original, 2026-08-11)
+
+[E68d873e152] The original OurHome website states that its task system could assign tasks to one person, multiple people, or a rotating group.
+    ← http://ourhomeapp.com/
+    ““Assign tasks to a single person, to multiple people or on a rotating basis.””  (s2-ourhome-original, 2026-08-11)
+
+[E458c666053] The original OurHome website states that task rewards could be linked to allowance, screen time, or a family holiday.
+    ← http://ourhomeapp.com/
+    ““Link tasks to a weekly allowance, screen time or a family holiday.””  (s2-ourhome-original, 2026-08-11)
+
+[E8bd35b010d] The co-founder described OurHome as ranked number one globally among chore apps in both the App Store and Play Store.
+    ← https://www.linkedin.com/in/jules-malseed-harris-9662728
+    ““It’s ranked the number one chores app globally, in both the App Store and Play Store””  (s2-ourhome-original, 2026-08-11)
+
+[Ebbcfb58930] S&#x27;moresUp Premium is $7.99/month (introductory) with a free &quot;Intro Pack&quot; and 45-day trial, rising to $9.99/month or $99.99/year on July 5, 2026
+    ← https://smoresup.com/pricing/
+    “&quot;we&#x27;re updating the subscription price to $9.99/month or $99.99/year starting July 5, 2026&quot;”  (s2-s-moresup, 2026-08-11)
+
+[Ed4ac97b359] S&#x27;moresUp&#x27;s homepage claims 300,000 families have tried the app (page modified Aug 3, 2026)
+    ← https://smoresup.com/
+    “&quot;Join the 300,000 families who have tried mastering the art of balancing chores, rewards, and family time&quot;”  (s2-s-moresup, 2026-08-11)
+
+[E0884f59b5e] The iOS app holds a 4.2 average from 895 ratings, with in-app purchases listed at $7.99 monthly and $79.99 yearly, last updated Oct 23, 2025
+    ← https://apps.apple.com/us/app/smoresup-best-chores-app/id1287367596
+    “&quot;4.2 out of 5 895 Ratings&quot;”  (s2-s-moresup, 2026-08-11)
+
+[Ebd598cb11c] The Android app has a 3.1 rating from 1.03K reviews as of Aug 11, 2026
+    ← https://play.google.com/store/apps/details?id=com.rotation5.smoresup&amp;hl=en_US&amp;gl=US
+    “&quot;3.1 1.03K reviews&quot;”  (s2-s-moresup, 2026-08-11)
+
+[E78c8cf3ba9] The Android app shows 100K+ downloads, last updated Jul 18, 2026
+    ← https://play.google.com/store/apps/details?id=com.rotation5.smoresup&amp;hl=en_US&amp;gl=US
+    “&quot;100K+ Downloads&quot;”  (s2-s-moresup, 2026-08-11)
+
+[E4ce64be492] Apple&#x27;s editorial developer feature states the app launched in 2017 with a team size of 7 and had helped more than 130,000 families
+    ← https://apps.apple.com/us/story/id1577989764
+    “&quot;‣ App launched: 2017 ‣ Team size: 7&quot;”  (s2-s-moresup, 2026-08-11)
+
+[E1ba6328353] Tracxn (profile dated May 12, 2026) lists S&#x27;moresUp as having raised no funding, founded 2017 in Los Altos by Priya Rajendran and Reeves Xavier
+    ← https://tracxn.com/d/companies/smoresup/__K4VLLV-F9mTEaHJdRuFFe-yUd7ZMiR0d_vv9BMUYBys
+    “&quot;S&#x27;moresUp is an unfunded company based in Los Altos (United States), founded in 2017 by Priya Rajendran and Reeves Xavier.&quot;”  (s2-s-moresup, 2026-08-11)
+
+[E7a347052a9] Founder/CEO Priya Rajendran&#x27;s profile states she established S&#x27;moresUp in April 2017 and served over 200,000 families
+    ← https://theorg.com/org/smoresup/org-chart/priya-rajendran
+    “&quot;Priya established S&#x27;moresUp in April 2017 and successfully served over 200,000 families through this venture.&quot;”  (s2-s-moresup, 2026-08-11)
+
+[E232440bb25] By 2021, ThreeJars had gone out of business.
+    ← https://en.wikipedia.org/wiki/ThreeJars
+    ““As of 2021, ThreeJars has gone out of business””  (s2-threejars, 2026-08-11)
+
+[Ed28ee4bff5] ThreeJars stated that it closed because it could no longer sustain its ongoing operating costs.
+    ← http://www.threejars.com.s3-website-us-east-1.amazonaws.com/
+    ““we are no longer able to sustain the ongoing operating costs.””  (s2-threejars, 2026-08-11)
+
+[E1f8aeb7fce] In June 2018, ThreeJars provided parents with free accounts that also created accounts for their children.
+    ← https://www.journalofaccountancy.com/newsletters/2018/jun/teaching-kids-money/
+    ““Parents sign up for a free account, which also creates an account for their child.””  (s2-threejars, 2026-08-11)
+
+[E058ae6b45a] ThreeJars let parents set allowance or gift-money frequency while children allocated funds among saving, spending, and sharing jars.
+    ← https://www.journalofaccountancy.com/newsletters/2018/jun/teaching-kids-money/
+    ““the child chooses which jar to put it in: saving, spending, or sharing.””  (s2-threejars, 2026-08-11)
+
+[E04f145fd6b] ThreeJars kept actual cash with parents while tracking children’s earnings on the website.
+    ← https://www.journalofaccountancy.com/newsletters/2018/jun/teaching-kids-money/
+    ““Parents hold the actual cash while the website tracks the kid’s earning.””  (s2-threejars, 2026-08-11)
+
+[E6f08a60fd5] A February 2, 2022 Reddit parenting post reporting success with a chore chart and rewards received 319 votes and 45 comments.
+    ← https://www.reddit.com/r/Parenting/comments/sit64g/started_a_chore_chart_with_a_reward_system_and/
+    ““319 votes, 45 comments.””  (s3-demand_signal, 2026-08-11)
+
+[Ed58c111f3a] The same 319-vote post described rewards of extra iPad time, later weekend bedtime, and ice cream.
+    ← https://www.reddit.com/r/Parenting/comments/sit64g/started_a_chore_chart_with_a_reward_system_and/
+    ““extra iPad time, an additional 30 minutes of staying up… or an ice cream cone””  (s3-demand_signal, 2026-08-11)
+
+[E917a24a872] An April 17, 2023 Reddit request for apps to motivate children to do chores received 15 votes and 23 comments.
+    ← https://www.reddit.com/r/Parenting/comments/12pyzcz/app_suggestions_to_motivate_kids_to_do_chores/
+    ““votes: 15””  (s3-demand_signal, 2026-08-11)
+
+[E6eb3320b44] A May 29, 2025 Reddit request for a digital chore chart that hangs on the wall received 4 votes and 11 comments.
+    ← https://www.reddit.com/r/Parenting/comments/1kya708/iso_digital_chore_board_for_kids_not_an_app_please/
+    ““votes: 4””  (s3-demand_signal, 2026-08-11)</pre></details>
+<details><summary><span class="lg-title">S4 · compose prompt (memo)</span><span class="lg-meta">engine: chatgpt — KNOWN INFORMATION = the store above</span></summary><pre>You are writing an investment-memo-grade scout report for a startup idea, to the standard of Bessemer&#x27;s published internal memos (Shopify, Twilio, Pinterest). A memo does not hedge: it commits to a verdict, argues one causal chain, and gives the bear case real estate. Every anchor must be a REAL company from the KNOWN INFORMATION below — you may not invent anchors.
+
+THE IDEA: A family chore and routine app co-designed with children, with per-child reward systems, a genuinely child-different UI, and ambient physical outputs (printable charts) — targeting parent retention as the real bottleneck, not child engagement
+
+THE BUILDER: Non-technical operator: 6 years in B2B sales/ops at mid-size SaaS companies; can run outbound, write landing copy, and close deals, but ships product only through no-code tools (Webflow/Airtable/Zapier) or contractors. Full-time on this (~40 hrs/week), 9-month personal runway. Capital: $20k. Distribution: 3k LinkedIn connections in B2B SaaS, warm intros to ~30 founders. Wants: recurring revenue over $10k MRR within 18 months.
+
+KNOWN INFORMATION (verified evidence — cite these by name in anchors):
+- In 2018, after shopping ChoreMonster for sale, founder Chris Bergman took an acquihire deal with Verizon. [s2-choremonster]
+- ChoreMonster had no updated releases after 2018. [s2-choremonster]
+- ChoreMonster offered a $4.99-per-month premium subscription at its December 2012 public debut. [s2-choremonster]
+- In April 2014, ChoreMonster 2.0 eliminated subscription fees and became free. [s2-choremonster]
+- ChoreMonster said its free 2014 version monetized through branded sponsorship videos. [s2-choremonster]
+- In August 2016, FamilyTech stated that ChoreMonster was powered by over 2.4 million users and had completed over 20 million chores. [s2-choremonster]
+- Joon&#x27;s premium subscription costs $12.99/month or $89.99/year, with a permanently free tier and a 7-day trial [s2-joon]
+- Joon&#x27;s parent iOS app holds a 4.7 average from 6.6K ratings, at version 5.00, as of Aug 11, 2026 [s2-joon]
+- Joon&#x27;s Android parent app shows 10K+ downloads on Google Play, last updated Jul 30, 2026 [s2-joon]
+- Forbes&#x27; 30 Under 30 profile (last updated Jan 1, 2024) lists $6.4M raised and $1.5M year-to-date revenue [s2-joon]
+- The same Forbes profile reports 20,000 paying customers and clinical tools deployed in over 800 clinics as of Jan 2024 [s2-joon]
+- CEO Isaac Eaves stated Joon launched January 2022, went through Y Combinator, and raised $2.1M [s2-joon]
+- A 2023 Chattanooga Chamber profile reports Joon reached over 5,000 paid users since January of that year [s2-joon]
+- A 2026 third-party review states Joon reached 500,000+ users and 18,000 subscribers, with $6.4M raised in October 2023 led by MaC Venture Capital and Dune Ventures [s2-joon]
+- My Job Chart began in January 2011 as an online chore-and-allowance app created by Gregg Murset. [s2-my-job-chart]
+- My Job Chart did not shut down; nearly seven years after 2011, it evolved into BusyKid. [s2-my-job-chart]
+- BusyKid stated that My Job Chart evolved because technology, families, and children’s reward expectations had changed. [s2-my-job-chart]
+- The stated replacement rationale was improved security, technology, features, and economics. [s2-my-job-chart]
+- In 2018, My Job Chart was described as a free app with nearly one million users. [s2-my-job-chart]
+- BusyKid launched in fall 2017 as a more sophisticated My Job Chart version and charged parents $14.95 annually. [s2-my-job-chart]
+- OurHome co-founder Jules Malseed Harris lists his CEO role as beginning in July 2014 and continuing to the present. [s2-ourhome-original]
+- The original developer marketed OurHome as a free family chore app in December 2014. [s2-ourhome-original]
+- The original OurHome website states that its task system could assign tasks to one person, multiple people, or a rotating group. [s2-ourhome-original]
+- The original OurHome website states that task rewards could be linked to allowance, screen time, or a family holiday. [s2-ourhome-original]
+- The co-founder described OurHome as ranked number one globally among chore apps in both the App Store and Play Store. [s2-ourhome-original]
+- S&#x27;moresUp Premium is $7.99/month (introductory) with a free &quot;Intro Pack&quot; and 45-day trial, rising to $9.99/month or $99.99/year on July 5, 2026 [s2-s-moresup]
+- S&#x27;moresUp&#x27;s homepage claims 300,000 families have tried the app (page modified Aug 3, 2026) [s2-s-moresup]
+- The iOS app holds a 4.2 average from 895 ratings, with in-app purchases listed at $7.99 monthly and $79.99 yearly, last updated Oct 23, 2025 [s2-s-moresup]
+- The Android app has a 3.1 rating from 1.03K reviews as of Aug 11, 2026 [s2-s-moresup]
+- The Android app shows 100K+ downloads, last updated Jul 18, 2026 [s2-s-moresup]
+- Apple&#x27;s editorial developer feature states the app launched in 2017 with a team size of 7 and had helped more than 130,000 families [s2-s-moresup]
+- Tracxn (profile dated May 12, 2026) lists S&#x27;moresUp as having raised no funding, founded 2017 in Los Altos by Priya Rajendran and Reeves Xavier [s2-s-moresup]
+- Founder/CEO Priya Rajendran&#x27;s profile states she established S&#x27;moresUp in April 2017 and served over 200,000 families [s2-s-moresup]
+- By 2021, ThreeJars had gone out of business. [s2-threejars]
+- ThreeJars stated that it closed because it could no longer sustain its ongoing operating costs. [s2-threejars]
+- In June 2018, ThreeJars provided parents with free accounts that also created accounts for their children. [s2-threejars]
+- ThreeJars let parents set allowance or gift-money frequency while children allocated funds among saving, spending, and sharing jars. [s2-threejars]
+- ThreeJars kept actual cash with parents while tracking children’s earnings on the website. [s2-threejars]
+- A February 2, 2022 Reddit parenting post reporting success with a chore chart and rewards received 319 votes and 45 comments. [s3-demand_signal]
+- The same 319-vote post described rewards of extra iPad time, later weekend bedtime, and ice cream. [s3-demand_signal]
+- An April 17, 2023 Reddit request for apps to motivate children to do chores received 15 votes and 23 comments. [s3-demand_signal]
+- A May 29, 2025 Reddit request for a digital chore chart that hangs on the wall received 4 votes and 11 comments. [s3-demand_signal]
+
+THE THREE DEPTH RULES (violating any of these makes the report worthless):
+- CAUSAL CHAINS, NOT ATTRIBUTES: every section advances one chain from evidence to verdict. Never list features of the market/product/team — state what each fact PROVES for the next claim.
+- NUMBERS CARRY TIME + DENOMINATOR: never &quot;strong retention&quot; — always the curve (&quot;75% at month 3, 50-60% at month 12&quot;). Never a top-down TAM — always bottom-up (buyer count x segment x price).
+- PRECISION MUST MATCH EVIDENCE: a number from the KNOWN INFORMATION is stated exactly, with its cite. A number YOU project (targets, dates, revenue math) is an ESTIMATE and must read as one — use ranges and estimation words (&quot;roughly $7k-12k MRR&quot;, &quot;around month 9&quot;, &quot;on the order of 400 members&quot;), never spurious precision (&quot;$10,166 MRR by February 7, 2028&quot;). A precise-looking projection is a fabrication in disguise; a range with a stated basis is a forecast.
+- THE BEAR CASE CHANGES DECISIONS: risks are named, dated, mechanized (how exactly it kills, per a named comp&#x27;s death), and each one states what the builder DOES differently when it fires.
+
+PRODUCE EXACTLY THESE SECTIONS, IN THIS ORDER:
+
+1. THE VERDICT (at the TOP) — one committed sentence (build / conditional / pass), the single strongest reason, the single gravest risk, then 3-4 load-bearing numbers. Staged form allowed: &quot;Build IF X; evidence Y upgrades/kills this by date Z.&quot;
+
+2. THE IDEA — a general, plain-language description of what this product IS: what a user sees and does with it, who it is for, what it replaces, and how it makes money. 3-5 sentences a non-technical reader can follow. No verdict language here — describe, don&#x27;t judge.
+
+3. WHY NOW — the structural shift that opens THIS market NOW, the specific buyer it unlocks with price evidence, and a bottom-up TAM. Name why the window is real AND what closes it.
+
+4. THE PROJECTION — phase-by-phase first 18 months for THIS builder as a causal chain: per phase, what they ship, the metric range with its anchor company named, WHAT THIS PHASE MUST PROVE for the next phase to be reachable (the pass/kill evidence, named in advance), and how THIS builder&#x27;s profile bends the curve vs the anchor.
+
+5. THE COMPARISON SET — 2 role models + 2 cautionary comps. A comp is NOT merely a company on the same topic: a role model is a company whose TRAJECTORY the founder can use as a demonstration — a development story (how it started small, what it did at each stage, what inflected its growth) that this builder could plausibly re-walk. Cross-domain trajectories are welcome when the mechanism transfers (a newsletter that became a data business teaches a journaling app more than a rival journaling app does). Per comp: the QUANTIFIED mechanism that transfers (the number/curve, not the company name), the stage-by-stage story in one or two sentences, and WHERE the resemblance breaks for this builder. For incumbent comps, name the INCENTIVE reason they cannot respond.
+
+6. THE SCOUT&#x27;S GRADES — grade A-F on: Market Timing, Builder-Idea Fit, Moat, Distribution Risk. One blunt line each, PLUS each grade&#x27;s MOVER: the specific watchable evidence that moves it one step up or down, with where to watch. EVERY THRESHOLD IN A MOVER CARRIES ITS BASIS: a number like &quot;90-day retention above 70%&quot; or &quot;price above $30&quot; must name where it comes from — a cited comp&#x27;s actual figure (&quot;Rosebud&#x27;s reported retention [n]&quot;), a stated industry norm with its cite, or explicitly &quot;our estimate, because &lt;one-clause reason&gt;&quot;. A threshold with no basis reads as false precision; the reader must always see WHY that number and not another.
+
+7. BUILDER-IDEA FIT — the epistemic claim: why does THIS builder see THIS gap (lived exposure, not resume)? What do they know that the median entrant doesn&#x27;t? End with the honest gap: the skill/role they lack, stated plainly.
+
+8. KILL CONDITIONS — at least 3, each with: (a) the watchable signal, (b) the date it resolves by, (c) the mechanism by which it kills (borrowed from a named comp&#x27;s death), (d) what the builder DOES DIFFERENTLY when it fires.
+
+Keep it under 1,800 words. Memo voice: declarative, specific, numbers over adjectives, no hedging qualifiers. The verdict must be deletable-test-proof: if the last section could be deleted without anyone noticing, the report never arrived anywhere.</pre></details>
+<details><summary><span class="lg-title">Review loop · turn-2-review</span><span class="lg-meta">persona-grounded reviewer</span></summary><pre>Now switch roles: you are a skeptical REVIEWER scoring the report you just wrote against this rubric (round 1 of 2). Do NOT rewrite it yet.
+
+YOU ARE REVIEWING AS THIS BUILDER — the report was written FOR them, so judge every claim against their actual constraints (capital, runway, skills, distribution, goals):
+Non-technical operator: 6 years in B2B sales/ops at mid-size SaaS companies; can run outbound, write landing copy, and close deals, but ships product only through no-code tools (Webflow/Airtable/Zapier) or contractors. Full-time on this (~40 hrs/week), 9-month personal runway. Capital: $20k. Distribution: 3k LinkedIn connections in B2B SaaS, warm intros to ~30 founders. Wants: recurring revenue over $10k MRR within 18 months.
+
+Score each dimension, citing the specific sentence/number at fault for anything below PASS:
+
+1. TRUST — every load-bearing claim carries its evidence anchor; no unmarked speculation; no number without time + denominator; every anchor is a REAL company from the KNOWN INFORMATION (name any invented or unanchored claim — this is the gravest failure). PRECISION MUST MATCH EVIDENCE: a sourced number is exact with its cite; a PROJECTED number (target, date, revenue math) must read as an estimate — ranges and estimation words (&quot;roughly&quot;, &quot;around&quot;, &quot;on the order of&quot;), never spurious precision like &quot;$10,166 MRR by February 7, 2028&quot;. Flag every projected figure dressed as a measurement.
+2. DECISION — the verdict is committed (build/conditional/pass, never hedged); at least 3 kill conditions each with (a) watchable signal, (b) resolve-by date, (c) mechanism borrowed from a named comp&#x27;s death, (d) what the builder does differently; every grade carries its mover with where-to-watch. EVERY MOVER/KILL THRESHOLD SHOWS ITS BASIS: each number (&quot;90 days&quot;, &quot;above $30&quot;, &quot;70% retention&quot;) names its source — a cited comp figure, a cited norm, or an explicit &quot;our estimate, because …&quot;. Flag every bare threshold.
+3. PERSONA FIT — every projection, price point, channel and kill threshold is achievable by THIS builder specifically: within their capital and runway, using skills they have and distribution they own; the builder-idea-fit section names their real edge and their real gap, not a generic founder&#x27;s. Flag any plan step this builder could not execute (e.g. enterprise sales for a solo dev, code-heavy phases for a no-code operator).
+4. COVERAGE — all 8 sections present and each advances the causal chain; both the FOR and AGAINST case have real estate; buyer identity + price evidence stated; bottom-up TAM only. The comparison set carries TRAJECTORIES, not just same-topic companies: each role model&#x27;s stage-by-stage development story must be usable by this founder as a demonstration to re-walk (cross-domain welcome when the mechanism transfers).
+5. STRUCTURE-FOR-PARSING — section headings exactly as specified (&quot;1. THE VERDICT&quot; … &quot;8. KILL CONDITIONS&quot;); a &quot;Load-bearing numbers:&quot; line in the verdict; phases lead with a date range; kill conditions carry Signal:/Action: fields.
+6. INSPIRATION — the report tells the reader something the raw signal would not (name the one non-obvious takeaway); a skeptic can disagree with a specific premise, not a vibe.
+
+End with EXACTLY one line:
+VERDICT: PUBLISH        (all six PASS — no fix round needed)
+VERDICT: FIX — &lt;the 1-5 highest-leverage fixes, numbered, each naming the exact location and what to change&gt;</pre></details>
+<details><summary><span class="lg-title">Review loop · turn-4-review</span><span class="lg-meta">persona-grounded reviewer</span></summary><pre>Now switch roles: you are a skeptical REVIEWER scoring the report you just wrote against this rubric (round 2 of 2). Do NOT rewrite it yet.
+
+YOU ARE REVIEWING AS THIS BUILDER — the report was written FOR them, so judge every claim against their actual constraints (capital, runway, skills, distribution, goals):
+Non-technical operator: 6 years in B2B sales/ops at mid-size SaaS companies; can run outbound, write landing copy, and close deals, but ships product only through no-code tools (Webflow/Airtable/Zapier) or contractors. Full-time on this (~40 hrs/week), 9-month personal runway. Capital: $20k. Distribution: 3k LinkedIn connections in B2B SaaS, warm intros to ~30 founders. Wants: recurring revenue over $10k MRR within 18 months.
+
+Score each dimension, citing the specific sentence/number at fault for anything below PASS:
+
+1. TRUST — every load-bearing claim carries its evidence anchor; no unmarked speculation; no number without time + denominator; every anchor is a REAL company from the KNOWN INFORMATION (name any invented or unanchored claim — this is the gravest failure). PRECISION MUST MATCH EVIDENCE: a sourced number is exact with its cite; a PROJECTED number (target, date, revenue math) must read as an estimate — ranges and estimation words (&quot;roughly&quot;, &quot;around&quot;, &quot;on the order of&quot;), never spurious precision like &quot;$10,166 MRR by February 7, 2028&quot;. Flag every projected figure dressed as a measurement.
+2. DECISION — the verdict is committed (build/conditional/pass, never hedged); at least 3 kill conditions each with (a) watchable signal, (b) resolve-by date, (c) mechanism borrowed from a named comp&#x27;s death, (d) what the builder does differently; every grade carries its mover with where-to-watch. EVERY MOVER/KILL THRESHOLD SHOWS ITS BASIS: each number (&quot;90 days&quot;, &quot;above $30&quot;, &quot;70% retention&quot;) names its source — a cited comp figure, a cited norm, or an explicit &quot;our estimate, because …&quot;. Flag every bare threshold.
+3. PERSONA FIT — every projection, price point, channel and kill threshold is achievable by THIS builder specifically: within their capital and runway, using skills they have and distribution they own; the builder-idea-fit section names their real edge and their real gap, not a generic founder&#x27;s. Flag any plan step this builder could not execute (e.g. enterprise sales for a solo dev, code-heavy phases for a no-code operator).
+4. COVERAGE — all 8 sections present and each advances the causal chain; both the FOR and AGAINST case have real estate; buyer identity + price evidence stated; bottom-up TAM only. The comparison set carries TRAJECTORIES, not just same-topic companies: each role model&#x27;s stage-by-stage development story must be usable by this founder as a demonstration to re-walk (cross-domain welcome when the mechanism transfers).
+5. STRUCTURE-FOR-PARSING — section headings exactly as specified (&quot;1. THE VERDICT&quot; … &quot;8. KILL CONDITIONS&quot;); a &quot;Load-bearing numbers:&quot; line in the verdict; phases lead with a date range; kill conditions carry Signal:/Action: fields.
+6. INSPIRATION — the report tells the reader something the raw signal would not (name the one non-obvious takeaway); a skeptic can disagree with a specific premise, not a vibe.
+
+End with EXACTLY one line:
+VERDICT: PUBLISH        (all six PASS — no fix round needed)
+VERDICT: FIX — &lt;the 1-5 highest-leverage fixes, numbered, each naming the exact location and what to change&gt;</pre></details>
+<details><summary><span class="lg-title">Review loop · turn-3-fix</span><span class="lg-meta">surgical fix turn</span></summary><pre>Switch back to WRITER. Apply the reviewer&#x27;s numbered fixes to the report — surgically: change only what the review names, keep every correct sentence, number, anchor and citation exactly as it was. Do not add new claims that lack evidence anchors. Then output the COMPLETE corrected report (all 8 sections, full text — it replaces the previous draft).</pre></details>
+<details><summary><span class="lg-title">Review loop · turn-5-fix</span><span class="lg-meta">surgical fix turn</span></summary><pre>Switch back to WRITER. Apply the reviewer&#x27;s numbered fixes to the report — surgically: change only what the review names, keep every correct sentence, number, anchor and citation exactly as it was. Do not add new claims that lack evidence anchors. Then output the COMPLETE corrected report (all 8 sections, full text — it replaces the previous draft).</pre></details>
+<details><summary><span class="lg-title">Engine output · final harvest</span><span class="lg-meta">harvest.md — what the publisher received</span></summary><pre>
+
+THE VERDICT
+
+
+Build conditionally—but only as a nine-month, partner-led paid-retention test—because Joon reported 20,000 paying customers in January 2024 and lists $12.99 per month in August 2026, while ChoreMonster abandoned subscription pricing before reaching 2.4 million users and 20 million chores in August 2016, then ended in a 2018 acquihire; continue only at an estimated ≥75% day-90 paid-and-active retention, the first gate to roughly $10k MRR by month 18. [s2-joon] [s2-choremonster]
+
+
+THE IDEA
+
+
+The product gives parents one household control panel while each child gets a deliberately different, simplified experience showing only that child’s routines, progress, and rewards. Parents set recurring chores and per-child incentives, then generate weekly printable charts and reward menus that stay visible on a wall or refrigerator. It replaces dry-erase charts, spreadsheets, repeated verbal reminders, and generic family-organizer apps. Families pay monthly or annually; professional partners refer them through co-branded links.
+
+
+WHY NOW
+
+
+The structural shift is monetization. ChoreMonster launched at $4.99 per month in 2012, removed subscription fees in 2014, and turned to branded sponsorship videos; by August 11, 2026, Joon listed $12.99 per month or $89.99 per year, and S’moresUp had moved to $9.99 per month or $99.99 per year on July 5, 2026. [s2-choremonster] [s2-joon] [s2-s-moresup] This proves a parent-paid tier can sit near $90–120 annually. The beachhead is a parent already maintaining a weekly chart-and-reward system to reduce repeated reminders.
+The physical-output wedge matches existing behavior: a 2022 parenting post describing a chore chart with screen-time, bedtime, and ice-cream rewards drew 319 votes and 45 comments, while a 2025 request explicitly asked for a digital chore chart that hangs on the wall. [s3-demand_signal] This proves workflow, not scale.
+A bottom-up serviceable TAM is an estimated 200,000–500,000 families already willing to try specialized routine software, discounted for overlap and denominator mismatch from S’moresUp’s 300,000 families tried in August 2026, a 2026 review’s 500,000+ Joon users, and My Job Chart’s nearly one million users in 2018. [s2-s-moresup] [s2-joon] [s2-my-job-chart] At an estimated $90–120 per family per year, that is roughly $18M–60M of annual subscription spend. The window closes if Joon or S’moresUp proves that printable, per-child workflows improve retention rather than cannibalize engagement, then ships the wedge before this company owns a partner channel.
+
+
+THE PROJECTION
+
+
+Months 0–3: Ship a responsive no-code product with parent onboarding, per-child views, four routine templates, reward rules, billing, and PDF generation; cap spend near $3k. Recruit 50–80 qualified households through founder-parent referrals, charge $9–12 immediately, and seek 30–50 paid accounts. The pass metric is not chores completed—ChoreMonster shows why that is a vanity metric—but at least 50% of parents using or printing the system in six of eight weeks and estimated ≥75% day-90 paid-and-active retention, defined as still subscribed and having used or printed within the prior fourteen days. [s2-choremonster] It must prove ambient output reduces parent effort after novelty fades. The builder’s outbound skill accelerates recruitment; no-code constrains the genuinely child-different interface.
+Months 4–6: Spend roughly $5k–7k on contractor work for reliable multi-child permissions, self-serve onboarding, event instrumentation, and print quality; pilot 10–20 professional referrers without clinical claims. Joon’s January 2024 figures—20,000 paying customers and tools deployed in more than 800 clinics—identify a professional channel around a parent subscription. [s2-joon] Target 100–180 paid families, roughly $1k–2k MRR, five repeat partners, and at least 20 partner-sourced paid households. Advance only if estimated day-90 paid-and-active retention reaches ≥80% and partner cohorts match direct cohorts. B2B selling helps; absent clinical credibility slows trust.
+Months 7–9: Narrow the product to the two routine templates and reward systems that retain best, rather than matching S’moresUp’s full family product. S’moresUp shows a capital-efficient path—founded in 2017, listed with no funding in May 2026, and claiming 300,000 families tried in August 2026—but it launched with a team of seven. [s2-s-moresup] Target an estimated 250–450 paid families, $2.3k–5.4k MRR, 40–70 gross paid additions per month, estimated day-90 paid-and-active retention of ≥85%, and customer-acquisition payback under six months. It must produce roughly $4k+ MRR or a part-time income bridge before the nine-month runway ends; otherwise month 18 is fiction.
+Months 10–18: Invest remaining capital only in features that increase partner conversion or parent retention. A 2023 profile said Joon gained more than 5,000 paid users since that January; Forbes listed 20,000 paying customers on January 1, 2024, but Joon had YC, outside capital, and clinic deployments. This builder’s defensible target is only an estimated 1,000–1,400 subscribers by month 18. [s2-joon] At $9–12 monthly, that equals roughly $9k–17k MRR and requires about 90–130 gross additions per month with estimated gross monthly subscriber churn at or below 4–5%; above 5%, a cohort roughly halves within fourteen months. Versus Joon, product velocity and capital bend the curve down; partner selling bends it up.
+
+
+THE COMPARISON SET
+
+
+Role model — Joon. The transferable mechanism is a narrow parent pain sustaining premium pricing, then professional deployment: launch in January 2022, 5,000+ paid users reported in 2023, and 20,000 paying customers, $1.5M year-to-date revenue, and tools in 800+ clinics listed on January 1, 2024. [s2-joon] Re-walk it as pain-specific product, paid proof, then referral channel. It breaks because this builder lacks engineering, clinical authority, and $6.4M of capital. Joon is disincentivized to lead with a broad printable system because its clinic-facing tools support a focused, higher-trust positioning; generic household coordination would dilute that story.
+Role model — S’moresUp. The transferable mechanism is bootstrapped longevity with free entry and a near-$100 annual subscription: launched in 2017 with a team of seven, no funding listed in May 2026, and 300,000 families claimed in August 2026. [s2-s-moresup] Re-walk it as narrow utility, long trial, then paid family system. The resemblance breaks at scope and staffing. S’moresUp is disincentivized to make paper the primary interface because its broad organizer economics reward in-app feature depth and engagement, while per-child product divergence raises support and development cost.
+Caution — ChoreMonster. The quantified lesson is that abandoning a $4.99 subscription and reaching 2.4 million users and 20 million completed chores by August 2016 produced scale but not a durable standalone outcome: Verizon acquihired the team in 2018, and releases stopped thereafter. [s2-choremonster] Engagement without paid parent retention is not a business. This plan differs only if it refuses free scale before cohort economics work.
+Caution — ThreeJars. Free parent-and-child accounts tracked allowance balances, but the company was gone by 2021 because it could not sustain ongoing operating costs. [s2-threejars] Low revenue plus recurring support and infrastructure kills a family utility. This plan differs only if billing starts immediately and customization remains bounded.
+
+
+THE SCOUT&#x27;S GRADES
+
+
+Market Timing — B. Willingness to pay is proven, but the category is occupied. Mover: up to A if at least 85% of the first 100 paid families remain subscribed and active in week 13; down to C below 70%. Those are our estimates because 85% day-90 retention implies roughly 5% monthly churn, while 70% implies roughly 11%, too high for a capital-constrained subscription. Watch the billing dashboard and weekly cohort events by February 2027.
+Builder-Idea Fit — C. Partner sales fit the builder; child product design and lived household insight do not. Mover: up to B if 20 of 30 observed households converge on the same weekly workflow and at least 15 of those 20 remain paid through day 90—our estimate because repeated behavior, not interview enthusiasm, creates founder insight; down to D if needs fragment. Watch the research log and cohort dashboard.
+Moat — D. Per-child UI and PDFs are copyable. Mover: up to C if at least 30% of new paid accounts come from ten or more repeat partners and those cohorts retain at least ten percentage points better at day 90—our estimate because only compounding distribution or data creates defensibility; down to F if Joon or S’moresUp ships equivalent workflows. Watch partner cohorts and incumbent release notes.
+Distribution Risk — D. The builder’s 3,000 B2B connections are not a parent audience. Mover: up to C if ten partners collectively generate at least 80 new paid families per month by May 2027—our estimate because partner sales must supply most of the 90–130 gross monthly additions needed to approach 1,000 paid accounts; down to F if acquisition cost exceeds six months of gross subscription revenue, our estimate because annual revenue is only about $90–120. Watch the partner pipeline, source attribution, and billing.
+
+
+BUILDER-IDEA FIT
+
+
+The epistemic claim is currently absent: nothing supplied shows that this builder has personally managed children’s chores, watched a household abandon routine apps, or co-designed with children. The builder does see one adjacent truth that many consumer founders miss: distribution can be sold through trusted organizations rather than purchased one parent at a time. That is a go-to-market edge, not product truth, and it must be earned through weekly observation of 20–30 households before substantial contractor spend. The honest missing role is a consumer product engineer with child-development research judgment.
+
+
+KILL CONDITIONS
+
+
+Retention kill. Signal: If fewer than 75% of the first 50 paid families remain subscribed and active at day 90, or fewer than 50% use or print in six of eight weeks, by December 15, 2026, kill the parent subscription. ChoreMonster proves large child engagement does not rescue failed parent monetization. [s2-choremonster] Action: Repackage the workflow as a partner-paid printable toolkit for one 30-day test; shut it down if five professional accounts will not pay.
+Price kill. Signal: If fewer than an estimated 20% of 200 qualified, fully onboarded trials buy at $9–12 per month by February 15, 2027, do not add a free ad-supported tier. The threshold is our estimate because lower conversion would require more than 450–650 qualified monthly trials to produce the later 90–130 paid additions, a funnel this builder cannot finance; ChoreMonster’s removal of even a $4.99 fee shows where that path ends. [s2-choremonster] Action: Test one annual prepaid offer or move entirely to partner-paid licensing.
+Channel and runway kill. Signal: If MRR remains below roughly $4k by May 15, 2027, and either fewer than ten repeat partners exist or partner sourcing remains below 60 new paid families per month, freeze contractor spending. ThreeJars died because ongoing operating costs were unsustainable; this builder’s nine-month runway creates the same mechanism earlier. [s2-threejars] Action: Shift to part-time operation with earned-income support for one final quarter or close.
+Complexity kill. Signal: If support exceeds an estimated five minutes per active family per month or contractors and infrastructure exceed 25% of recurring revenue at 500 families by August 15, 2027, remove custom themes, reward logic, and native-app ambitions. Those thresholds are our estimates because a low-ARPU utility cannot carry service labor; ThreeJars is the named endpoint. [s2-threejars] Action: If simplification causes retention to fall below the first kill threshold, stop rather than subsidize usage.
+</pre></details>
+</body>
+</html>

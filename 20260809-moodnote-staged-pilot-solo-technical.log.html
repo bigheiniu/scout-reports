@@ -1,0 +1,746 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Generation log — AI Mood Journal (Staged Pilot)</title>
+<script>
+(function(){try{
+  var t=localStorage.getItem('scout-theme');
+  if(!t&&window.matchMedia&&matchMedia('(prefers-color-scheme: light)').matches)t='light';
+  if(t==='light')document.documentElement.setAttribute('data-theme','light');
+}catch(e){}})();
+</script>
+<style>
+/* Two validated theme palettes behind one token set. Dark is the default
+   (works with JS disabled); html[data-theme=light] swaps every token, and the
+   baked chart SVGs follow because their colors ride the same tokens. The
+   -wash/-ring tokens replace hardcoded rgba() tints so translucent accents
+   also restyle per theme. Light values are darker steps of the same hues so
+   text/status colors keep contrast on white (violet-600/emerald-600/amber-700/
+   red-600 family). */
+:root{--bg:#0a0a0b;--surface:#131316;--surface2:#1a1a1f;--ink:#f4f4f5;
+--ink2:#a1a1aa;--ink3:#71717a;--accent:#a78bfa;--accent2:#8b5cf6;
+--good:#34d399;--warn:#fbbf24;--bad:#f87171;--border:#27272a;
+--accent-wash:rgba(167,139,250,.14);--link-line:rgba(167,139,250,.4);
+--ring:rgba(167,139,250,.35);--good-wash:rgba(52,211,153,.15);
+--warn-wash:rgba(251,191,36,.15);--bad-wash:rgba(248,113,113,.12);
+--btn-border:var(--border);--radius:12px;}
+html[data-theme=light]{--bg:#fafafa;--surface:#ffffff;--surface2:#f4f4f5;
+--ink:#18181b;--ink2:#52525b;--ink3:#71717a;--accent:#7c3aed;
+--accent2:#6d28d9;--good:#047857;--warn:#b45309;--bad:#dc2626;
+--border:#e4e4e7;
+--accent-wash:rgba(124,58,237,.10);--link-line:rgba(124,58,237,.45);
+--ring:rgba(124,58,237,.28);--good-wash:rgba(4,120,87,.12);
+--warn-wash:rgba(180,83,9,.12);--bad-wash:rgba(220,38,38,.10);
+/* the light border token (#e4e4e7) is too faint for a CONTROL's resting
+   border on white — the toggle needs the same always-visible resting
+   affordance the round-5 ↗ fix established. One step darker for buttons. */
+--btn-border:#d4d4d8;}
+*{box-sizing:border-box;}html{scroll-behavior:smooth;}
+body{margin:0;background:var(--bg);color:var(--ink);
+font:16px/1.65 "Inter",-apple-system,"Segoe UI",Roboto,sans-serif;}
+a{color:var(--accent);text-decoration:none;}a:hover{text-decoration:underline;}
+.topbar{display:flex;justify-content:space-between;align-items:center;
+max-width:1200px;margin:0 auto;padding:18px 24px;font-size:.85rem;color:var(--ink3);}
+.topbar .brand{color:var(--ink);font-weight:700;font-size:1rem;}
+.topbar-right{display:flex;align-items:center;gap:14px;}
+@media(max-width:600px){.tagline-mini{display:none;}}
+.theme-toggle{display:inline-flex;align-items:center;gap:6px;cursor:pointer;
+background:var(--surface);border:1px solid var(--btn-border);color:var(--ink2);
+font:inherit;font-size:.78rem;font-weight:600;padding:5px 12px;
+border-radius:999px;transition:border-color .15s,color .15s;}
+.theme-toggle:hover{border-color:var(--accent);color:var(--ink);}
+/* show the icon of the theme the button SWITCHES TO */
+.theme-toggle .ico-moon{display:none;}
+html[data-theme=light] .theme-toggle .ico-sun{display:none;}
+html[data-theme=light] .theme-toggle .ico-moon{display:inline;}
+.wrap{max-width:1200px;margin:0 auto;padding:12px 24px 100px;}
+.pill{display:inline-block;border:1px solid var(--border);background:var(--surface);
+color:var(--ink2);font-size:.75rem;font-weight:600;padding:3px 12px;
+border-radius:999px;margin-right:8px;}
+.pill.free{border-color:var(--good);color:var(--good);}
+.tag-chip{display:inline-block;background:var(--accent-wash);color:var(--accent);
+font-size:.72rem;font-weight:600;padding:3px 10px;border-radius:999px;
+margin-right:6px;}
+.reader-grid{display:grid;grid-template-columns:minmax(0,1fr) 240px;gap:36px;
+align-items:start;}
+@media(max-width:900px){.reader-grid{grid-template-columns:1fr;}.toc{display:none;}}
+.report-main{background:var(--surface);border:1px solid var(--border);
+border-radius:var(--radius);padding:34px 40px;min-width:0;}
+@media(max-width:600px){.report-main{padding:20px 16px;}
+.wrap{padding:12px 12px 80px;}}
+.toc{position:sticky;top:24px;font-size:.83rem;}
+.toc .toc-title{color:var(--ink3);text-transform:uppercase;letter-spacing:.08em;
+font-size:.7rem;font-weight:700;margin-bottom:10px;}
+.toc a{display:block;color:var(--ink2);padding:4px 0;border-left:2px solid var(--border);
+padding-left:12px;}
+.toc a:hover{color:var(--ink);text-decoration:none;border-left-color:var(--accent);}
+.crumb{margin-bottom:12px;font-size:.85rem;}
+.rep-head h1{font-size:clamp(1.5rem,4vw,2.1rem);margin:10px 0 6px;
+letter-spacing:-.025em;line-height:1.2;overflow-wrap:anywhere;}
+.rep-head .dek{color:var(--ink2);font-size:1rem;line-height:1.55;margin:0 0 12px;
+max-width:760px;overflow-wrap:anywhere;}
+.rep-head .meta-row{color:var(--ink3);font-size:.82rem;padding-bottom:18px;
+border-bottom:1px solid var(--border);margin-bottom:8px;}
+h2{font-size:1.4rem;font-weight:800;margin:34px 0 12px;padding-top:18px;
+border-top:1px solid var(--border);letter-spacing:-.015em;
+display:flex;align-items:baseline;gap:10px;}
+h2 .sec-n{display:inline-flex;align-items:center;justify-content:center;
+min-width:26px;height:26px;padding:0 6px;border-radius:7px;
+background:var(--surface2);border:1px solid var(--border);color:var(--accent);
+font-size:.85rem;font-weight:800;flex:none;align-self:center;}
+h2 .sec-ico{color:var(--accent);flex:none;align-self:center;opacity:.9;}
+.report-main h2:first-of-type{border-top:none;padding-top:4px;}
+p{margin:10px 0;color:var(--ink);}ul,ol{padding-left:24px;margin:10px 0;}
+li{margin:6px 0;}strong{color:var(--ink);}em{color:var(--ink2);}
+code{background:var(--surface2);border-radius:4px;padding:1px 6px;font-size:.85em;}
+a:not(.cite){text-decoration:underline;text-decoration-color:var(--link-line);
+text-underline-offset:2px;text-decoration-thickness:1px;}
+a:not(.cite):hover{text-decoration-color:var(--accent);}
+a.cite{color:var(--accent);font-weight:700;font-size:.78em;vertical-align:super;
+text-decoration:none;padding:0 1px;}
+a.cite:hover{text-decoration:underline;}
+li.ref-hit{background:var(--accent-wash);border-radius:6px;transition:background 1.2s;}
+.dt{color:var(--accent);font-weight:600;white-space:nowrap;}
+.thr{color:var(--ink);font-weight:700;}
+.prose-card{background:var(--surface2);border:1px solid var(--border);
+border-radius:10px;padding:4px 18px 10px;margin:12px 0;}
+.prose-card .lede{color:var(--ink);font-weight:600;font-size:1.02rem;
+line-height:1.6;margin:12px 0 8px;}
+.verdict-card{background:var(--surface2);border:1px solid var(--accent2);
+border-radius:10px;padding:14px 18px;margin:14px 0;font-weight:600;}
+.verdict-card .k{color:var(--accent);font-size:.7rem;text-transform:uppercase;
+letter-spacing:.06em;font-weight:800;margin-bottom:6px;}
+.metric-strip{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));
+gap:10px;margin:16px 0 6px;}
+.metric-strip .stat{background:var(--surface2);border:1px solid var(--border);
+border-radius:10px;padding:12px 14px;}
+.metric-strip .stat .v{font-size:1.15rem;font-weight:800;letter-spacing:-.01em;}
+.metric-strip .stat .k{color:var(--ink2);font-size:.72rem;margin-top:3px;}
+.metric-strip .stat .kq{color:var(--ink3);font-size:.68rem;margin-top:1px;}
+.chart{margin:16px 0 8px;padding:0;background:var(--surface2);
+border:1px solid var(--border);border-radius:10px;padding:16px 18px 10px;}
+.chart figcaption{color:var(--ink3);font-size:.75rem;margin-top:8px;}
+/* keep chart text legible on phones: rather than let the 720-wide SVG scale
+   its labels down to ~4px, give the figure a min-width and scroll horizontally
+   below that so the type never drops under a readable floor. */
+.chart svg{min-width:440px;}
+.chart{overflow-x:auto;}
+.comp-table{width:100%;border-collapse:collapse;margin:14px 0;font-size:.9rem;
+table-layout:fixed;}
+/* fixed layout + explicit column weights: the two prose columns (mechanism /
+   why-it-breaks) carry the substance and get the width; a long compound
+   company name ("Hacker News/Y Combinator moderation") WRAPS instead of
+   claiming half the table and starving the prose into one-word lines. */
+.comp-table col.c-company{width:17%;}
+.comp-table col.c-role{width:11%;}
+.comp-table col.c-mech{width:34%;}
+.comp-table col.c-breaks{width:33%;}
+.comp-table col.c-ref{width:5%;}
+.comp-table th{text-align:left;color:var(--ink3);font-size:.7rem;
+text-transform:uppercase;letter-spacing:.06em;font-weight:700;padding:8px 12px;
+border-bottom:1px solid var(--border);}
+.comp-table td{padding:11px 12px;border-bottom:1px solid var(--border);
+vertical-align:top;color:var(--ink2);overflow-wrap:break-word;}
+.comp-table td.company{color:var(--ink);font-weight:700;}
+.comp-table td.mech{color:var(--ink);}
+.role-pill{display:inline-block;font-size:.7rem;font-weight:700;padding:2px 9px;
+border-radius:999px;white-space:nowrap;}
+.role-pill.model{background:var(--good-wash);color:var(--good);}
+.role-pill.caution{background:var(--warn-wash);color:var(--warn);}
+/* v3 five-role taxonomy: positive-reference roles ride the good wash,
+   substitute is neutral-accent, pitfall rides the bad wash — the word is
+   always on the pill, color never the sole carrier */
+.role-pill.core,.role-pill.benchmark,.role-pill.rising{
+background:var(--good-wash);color:var(--good);}
+.role-pill.substitute{background:var(--accent-wash);color:var(--accent);}
+.role-pill.pitfall{background:var(--bad-wash);color:var(--bad);}
+.role-pill.reference{background:var(--surface2);color:var(--ink2);
+border:1px solid var(--border);}
+/* v3 layered comp table: five analysis columns; company column narrow */
+.comp-v3 col.c3-company{width:16%;}
+.comp-v3 col.c3-why{width:19%;}
+.comp-v3 col.c3-what{width:25%;}
+.comp-v3 col.c3-outcome{width:21%;}
+.comp-v3 col.c3-buyers{width:19%;}
+.comp-v3 td{font-size:.85rem;}
+.comp-v3 td.company{white-space:normal;}
+.comp-v3 td.company .role-pill{margin-top:6px;}
+.comp-purpose{color:var(--ink3);font-size:.68rem;margin-top:4px;
+text-transform:uppercase;letter-spacing:.04em;}
+.comp-absent{color:var(--ink2);font-size:.85rem;margin:8px 0;}
+.comp-absent .role-pill{margin-right:6px;}
+.comp-table td .na{color:var(--ink3);}
+.comp-table td .cond{color:var(--good);font-weight:700;font-size:.7rem;
+text-transform:uppercase;letter-spacing:.04em;margin-right:4px;}
+@media(max-width:680px){
+.comp-table,.comp-table tbody,.comp-table tr,.comp-table td{display:block;width:100%;}
+.comp-table thead{display:none;}
+.comp-table tr{background:var(--surface2);border:1px solid var(--border);
+border-radius:10px;margin:10px 0;padding:6px 4px;}
+.comp-table td{border:none;padding:6px 14px;}
+.comp-table td::before{content:attr(data-label);display:block;color:var(--ink3);
+font-size:.66rem;text-transform:uppercase;letter-spacing:.06em;font-weight:700;
+margin-bottom:2px;}
+.comp-table td.company{white-space:normal;}}
+.phase-stack{display:flex;flex-direction:column;gap:10px;margin:14px 0;}
+.phase-card{background:var(--surface2);border:1px solid var(--border);
+border-radius:10px;padding:12px 16px;border-left:3px solid var(--accent2);}
+.phase-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:4px;}
+.phase-n{background:var(--accent2);color:#fff;font-size:.7rem;font-weight:800;
+border-radius:6px;padding:1px 8px;}
+.phase-when{color:var(--ink);font-weight:700;font-size:.9rem;}
+.phase-mrr{margin-left:auto;color:var(--accent);font-weight:800;font-size:.85rem;}
+.phase-body{color:var(--ink2);font-size:.9rem;}
+.kill-card{background:var(--surface2);border-left:3px solid var(--bad);
+border-radius:0 10px 10px 0;padding:10px 16px;margin:10px 0;}
+.kill-title{color:var(--ink);font-weight:800;font-size:.9rem;margin-bottom:3px;}
+.kill-body{color:var(--ink2);font-size:.9rem;}
+.disc-note{color:var(--ink3);font-size:.8rem;font-style:italic;margin:6px 0 12px;}
+.disc-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));
+gap:12px;margin:10px 0;}
+.disc-card{background:var(--surface2);border:1px solid var(--border);
+border-radius:10px;padding:12px 16px;}
+.disc-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap;
+margin-bottom:6px;font-size:.75rem;}
+.disc-platform{display:inline-flex;align-items:center;gap:5px;
+color:var(--accent);font-weight:700;}
+.disc-meta{color:var(--ink3);}
+.labeled-claim{margin:10px 0;}
+.claim-label{display:inline-block;font-size:.7rem;font-weight:800;
+letter-spacing:.06em;text-transform:uppercase;color:var(--accent);
+background:var(--accent-wash);border-radius:6px;padding:1px 8px;
+margin-right:6px;vertical-align:1px;}
+.disc-verify{font-size:.68rem;font-weight:700;padding:1px 7px;
+border-radius:999px;border:1px solid var(--border);white-space:nowrap;}
+.disc-verify.ok{color:var(--good);}
+.disc-verify.bad{color:var(--bad);}
+.disc-verify.na{color:var(--ink3);font-weight:400;}
+.disc-src{margin-left:auto;font-size:.72rem;}
+.disc-quote{margin:0;color:var(--ink2);font-size:.88rem;line-height:1.55;
+border-left:2px solid var(--border);padding-left:12px;}
+.refs{font-size:.86rem;color:var(--ink2);}
+.refs li{margin:8px 0;}
+.ref-url{display:block;color:var(--ink3);font-size:.76rem;word-break:break-all;}
+.tools-note{color:var(--ink3);font-size:.8rem;font-style:italic;}
+footer{max-width:1200px;margin:40px auto 0;padding:0 24px;color:var(--ink3);
+font-size:.78rem;}
+
+body{max-width:960px;margin:0 auto;padding:24px;}
+.lg-head{margin-bottom:18px;}
+.lg-head h1{font-size:1.3rem;margin:6px 0;}
+.lg-head p{color:var(--ink3);font-size:.85rem;}
+details{background:var(--surface);border:1px solid var(--border);
+border-radius:10px;margin:10px 0;overflow:hidden;}
+summary{cursor:pointer;padding:10px 16px;display:flex;gap:12px;
+align-items:baseline;flex-wrap:wrap;}
+summary:hover{background:var(--surface2);}
+.lg-title{font-weight:700;}
+.lg-meta{color:var(--ink3);font-size:.78rem;}
+details pre{margin:0;padding:14px 16px;background:var(--surface2);
+border-top:1px solid var(--border);overflow-x:auto;font-size:.78rem;
+line-height:1.5;white-space:pre-wrap;word-break:break-word;}
+</style>
+</head>
+<body>
+<div class="lg-head"><div class="crumb"><a href="20260809-moodnote-staged-pilot-solo-technical.html">← Back to the report</a></div><h1>Generation log</h1><p>Every prompt this report's pipeline sent and every output it received, verbatim — the full provenance behind “AI Mood Journal (Staged Pilot)”. Text is shown raw (escaped), exactly as sent/received.</p></div>
+<details><summary><span class="lg-title">Job metadata</span><span class="lg-meta">candidate.json</span></summary><pre>{
+ &quot;idea&quot;: &quot;An AI-driven journaling web app that visually represents moods with dynamic text and color, helping users track emotional patterns over time — a consumer subscription for reflective journaling&quot;,
+ &quot;focus_title&quot;: &quot;AI Mood Journal (Staged Pilot)&quot;,
+ &quot;tags&quot;: [
+  &quot;consumer&quot;,
+  &quot;ai-agents&quot;
+ ],
+ &quot;persona&quot;: &quot;solo-technical&quot;,
+ &quot;signal&quot;: {
+  &quot;source&quot;: &quot;Loot Drop ideas directory (community votes)&quot;,
+  &quot;url&quot;: &quot;https://www.loot-drop.io/ideas&quot;,
+  &quot;points&quot;: 300,
+  &quot;date&quot;: &quot;2026-08-07&quot;
+ },
+ &quot;pipeline&quot;: &quot;staged-search-pilot (S1-S4) vs one-shot twin 20260807-moodnote&quot;,
+ &quot;queued_at&quot;: &quot;2026-08-09T23:20:57-0700&quot;,
+ &quot;state&quot;: &quot;published&quot;,
+ &quot;idea_derived&quot;: &quot;An AI-driven journaling web app that visually represents moods with dynamic text and color, helping users track emotional patterns over time — a consumer subscription for reflective journaling&quot;,
+ &quot;published_at&quot;: &quot;2026-08-10T00:59:25-0700&quot;
+}</pre></details>
+<details><summary><span class="lg-title">S1 · landscape prompt</span><span class="lg-meta">engine: chatgpt</span></summary><pre>You are a research tool, not a writer. Map the competitive landscape for this product idea. Do not evaluate it and do not write prose — return ONLY the structured list below.
+
+IDEA: An AI-driven journaling web app that visually represents moods with dynamic text and color, helping users track emotional patterns over time — a consumer subscription for reflective journaling
+
+Find (search the web as needed):
+- LIVE products/companies doing this or adjacent to it (aim for 5-8)
+- DEAD attempts: companies/projects that tried and shut down or pivoted (aim for 2-4)
+- SUBSTITUTES: what the target user does today instead (2-3)
+
+Return EXACTLY this format, one line per entity, no other text:
+LIVE | &lt;name&gt; | &lt;url&gt; | &lt;one-line: what it is + any public number you saw (price, users, funding)&gt;
+DEAD | &lt;name&gt; | &lt;url&gt; | &lt;one-line: what it was + why/when it ended&gt;
+SUB  | &lt;name&gt; | &lt;url or &quot;none&quot;&gt; | &lt;one-line: what the user does instead&gt;</pre></details>
+<details><summary><span class="lg-title">S1 · parsed entities</span><span class="lg-meta">s1-landscape.json</span></summary><pre>[
+ {
+  &quot;kind&quot;: &quot;LIVE&quot;,
+  &quot;name&quot;: &quot;Rosebud&quot;,
+  &quot;url&quot;: &quot;https://www.rosebud.app/&quot;,
+  &quot;note&quot;: &quot;Web and mobile AI journal that responds to entries, connects past themes, and surfaces emotional patterns; 150K+ users.&quot;
+ },
+ {
+  &quot;kind&quot;: &quot;LIVE&quot;,
+  &quot;name&quot;: &quot;Mindsera&quot;,
+  &quot;url&quot;: &quot;https://mindsera.com/&quot;,
+  &quot;note&quot;: &quot;Web and mobile AI journal that detects emotions and reveals patterns over time; 80K+ users.&quot;
+ },
+ {
+  &quot;kind&quot;: &quot;LIVE&quot;,
+  &quot;name&quot;: &quot;Reflectly&quot;,
+  &quot;url&quot;: &quot;https://reflectlyapp.com/&quot;,
+  &quot;note&quot;: &quot;AI-guided mood diary with personalized prompts and mood insights; says it is used by millions of journalers.&quot;
+ },
+ {
+  &quot;kind&quot;: &quot;LIVE&quot;,
+  &quot;name&quot;: &quot;Reflection&quot;,
+  &quot;url&quot;: &quot;https://www.reflection.app/&quot;,
+  &quot;note&quot;: &quot;Web and mobile AI journal and coach with real-time prompts, cross-entry insights, and periodic reviews; 750K+ entries written and Premium costs $5.75/month billed annually.&quot;
+ },
+ {
+  &quot;kind&quot;: &quot;LIVE&quot;,
+  &quot;name&quot;: &quot;Daylio&quot;,
+  &quot;url&quot;: &quot;https://daylio.net/&quot;,
+  &quot;note&quot;: &quot;Mood tracker and micro-diary that turns mood and activity logs into charts, correlations, and a color-themed Year in Pixels; 20M+ users.&quot;
+ },
+ {
+  &quot;kind&quot;: &quot;LIVE&quot;,
+  &quot;name&quot;: &quot;Moodistory&quot;,
+  &quot;url&quot;: &quot;https://moodistory.com/&quot;,
+  &quot;note&quot;: &quot;Color-customizable mood journal with a Year in Pixels view and behavioral-pattern analysis; 25K+ active users and 2,400+ ratings.&quot;
+ },
+ {
+  &quot;kind&quot;: &quot;LIVE&quot;,
+  &quot;name&quot;: &quot;How We Feel&quot;,
+  &quot;url&quot;: &quot;https://howwefeel.org/&quot;,
+  &quot;note&quot;: &quot;Free emotion journal with check-ins, a 144-word Mood Meter, and reports for identifying emotional patterns over time.&quot;
+ },
+ {
+  &quot;kind&quot;: &quot;LIVE&quot;,
+  &quot;name&quot;: &quot;Pixels&quot;,
+  &quot;url&quot;: &quot;https://teovogel.me/pixels/&quot;,
+  &quot;note&quot;: &quot;Mood journal that turns each day into a customizable colored pixel and adds notes, tags, statistics, and charts; 1M+ Google Play downloads.&quot;
+ },
+ {
+  &quot;kind&quot;: &quot;DEAD&quot;,
+  &quot;name&quot;: &quot;Dot by New Computer&quot;,
+  &quot;url&quot;: &quot;https://new.computer/&quot;,
+  &quot;note&quot;: &quot;Personalized AI friend and confidante that learned from users’ stories; sunset October 5, 2025 after the cofounders’ product visions diverged.&quot;
+ },
+ {
+  &quot;kind&quot;: &quot;DEAD&quot;,
+  &quot;name&quot;: &quot;Woebot&quot;,
+  &quot;url&quot;: &quot;https://woebothealth.com/faq/&quot;,
+  &quot;note&quot;: &quot;CBT-based mental-health chatbot used by roughly 1.5M people; consumer app retired June 30, 2025 amid FDA-authorization costs and an LLM regulatory mismatch.&quot;
+ },
+ {
+  &quot;kind&quot;: &quot;DEAD&quot;,
+  &quot;name&quot;: &quot;Yara AI&quot;,
+  &quot;url&quot;: &quot;https://yara-ai.com/&quot;,
+  &quot;note&quot;: &quot;Clinically inspired AI mental-wellness chatbot with low-thousands of users; shut in November 2025 after its founders concluded crisis use was unsafe and funding ran out.&quot;
+ },
+ {
+  &quot;kind&quot;: &quot;SUB&quot;,
+  &quot;name&quot;: &quot;Paper bullet journal / Year in Pixels&quot;,
+  &quot;url&quot;: &quot;none&quot;,
+  &quot;note&quot;: &quot;Writes reflections by hand and colors one of 365 daily squares to visualize mood across the year.&quot;
+ },
+ {
+  &quot;kind&quot;: &quot;SUB&quot;,
+  &quot;name&quot;: &quot;Apple Journal&quot;,
+  &quot;url&quot;: &quot;https://apps.apple.com/us/app/journal/id6447391597&quot;,
+  &quot;note&quot;: &quot;Uses Apple’s built-in journal to write entries and record state of mind, photos, audio, locations, and daily experiences.&quot;
+ },
+ {
+  &quot;kind&quot;: &quot;SUB&quot;,
+  &quot;name&quot;: &quot;ChatGPT&quot;,
+  &quot;url&quot;: &quot;https://chatgpt.com/&quot;,
+  &quot;note&quot;: &quot;Pastes journal entries into a general-purpose AI chatbot for reflective prompts, emotional processing, and summaries; a free tier is available.&quot;
+ }
+]</pre></details>
+<details><summary><span class="lg-title">S2 · dot by new computer</span><span class="lg-meta">engine: chatgpt</span></summary><pre>You are a research tool. Collect VERIFIED FACTS about Dot by New Computer (https://new.computer/) relevant to evaluating this idea: An AI-driven journaling web app that visually represents moods with dynamic text and color, helping users track emotional patterns over time — a consumer subscription for reflective journaling
+
+Focus: when and why it shut down, what it charged, what scale it reached, the stated failure mechanism.
+
+Rules: search the web; every fact must come from a page you actually found; prefer primary sources (the company&#x27;s own site, official announcements, the founder&#x27;s post-mortem). NO estimates, NO inference, NO prose.
+
+Return EXACTLY this format, one fact per line, 3-8 lines:
+FACT | &lt;the fact in one sentence, with its number/date&gt; | &lt;the exact URL it came from&gt; | &lt;verbatim quote from that page, &lt;=25 words&gt;</pre></details>
+<details><summary><span class="lg-title">S2 · mindsera</span><span class="lg-meta">engine: chatgpt</span></summary><pre>You are a research tool. Collect VERIFIED FACTS about Mindsera (https://mindsera.com/) relevant to evaluating this idea: An AI-driven journaling web app that visually represents moods with dynamic text and color, helping users track emotional patterns over time — a consumer subscription for reflective journaling
+
+Focus: current pricing (exact numbers), traction (users/revenue/stars/downloads), founding/funding facts.
+
+Rules: search the web; every fact must come from a page you actually found; prefer primary sources (the company&#x27;s own site, official announcements, the founder&#x27;s post-mortem). NO estimates, NO inference, NO prose.
+
+Return EXACTLY this format, one fact per line, 3-8 lines:
+FACT | &lt;the fact in one sentence, with its number/date&gt; | &lt;the exact URL it came from&gt; | &lt;verbatim quote from that page, &lt;=25 words&gt;</pre></details>
+<details><summary><span class="lg-title">S2 · reflectly</span><span class="lg-meta">engine: chatgpt</span></summary><pre>You are a research tool. Collect VERIFIED FACTS about Reflectly (https://reflectlyapp.com/) relevant to evaluating this idea: An AI-driven journaling web app that visually represents moods with dynamic text and color, helping users track emotional patterns over time — a consumer subscription for reflective journaling
+
+Focus: current pricing (exact numbers), traction (users/revenue/stars/downloads), founding/funding facts.
+
+Rules: search the web; every fact must come from a page you actually found; prefer primary sources (the company&#x27;s own site, official announcements, the founder&#x27;s post-mortem). NO estimates, NO inference, NO prose.
+
+Return EXACTLY this format, one fact per line, 3-8 lines:
+FACT | &lt;the fact in one sentence, with its number/date&gt; | &lt;the exact URL it came from&gt; | &lt;verbatim quote from that page, &lt;=25 words&gt;</pre></details>
+<details><summary><span class="lg-title">S2 · rosebud</span><span class="lg-meta">engine: chatgpt</span></summary><pre>You are a research tool. Collect VERIFIED FACTS about Rosebud (https://www.rosebud.app/) relevant to evaluating this idea: An AI-driven journaling web app that visually represents moods with dynamic text and color, helping users track emotional patterns over time — a consumer subscription for reflective journaling
+
+Focus: current pricing (exact numbers), traction (users/revenue/stars/downloads), founding/funding facts.
+
+Rules: search the web; every fact must come from a page you actually found; prefer primary sources (the company&#x27;s own site, official announcements, the founder&#x27;s post-mortem). NO estimates, NO inference, NO prose.
+
+Return EXACTLY this format, one fact per line, 3-8 lines:
+FACT | &lt;the fact in one sentence, with its number/date&gt; | &lt;the exact URL it came from&gt; | &lt;verbatim quote from that page, &lt;=25 words&gt;</pre></details>
+<details><summary><span class="lg-title">S2 · woebot</span><span class="lg-meta">engine: chatgpt</span></summary><pre>You are a research tool. Collect VERIFIED FACTS about Woebot (https://woebothealth.com/faq/) relevant to evaluating this idea: An AI-driven journaling web app that visually represents moods with dynamic text and color, helping users track emotional patterns over time — a consumer subscription for reflective journaling
+
+Focus: when and why it shut down, what it charged, what scale it reached, the stated failure mechanism.
+
+Rules: search the web; every fact must come from a page you actually found; prefer primary sources (the company&#x27;s own site, official announcements, the founder&#x27;s post-mortem). NO estimates, NO inference, NO prose.
+
+Return EXACTLY this format, one fact per line, 3-8 lines:
+FACT | &lt;the fact in one sentence, with its number/date&gt; | &lt;the exact URL it came from&gt; | &lt;verbatim quote from that page, &lt;=25 words&gt;</pre></details>
+<details><summary><span class="lg-title">S2 · yara ai</span><span class="lg-meta">engine: chatgpt</span></summary><pre>You are a research tool. Collect VERIFIED FACTS about Yara AI (https://yara-ai.com/) relevant to evaluating this idea: An AI-driven journaling web app that visually represents moods with dynamic text and color, helping users track emotional patterns over time — a consumer subscription for reflective journaling
+
+Focus: when and why it shut down, what it charged, what scale it reached, the stated failure mechanism.
+
+Rules: search the web; every fact must come from a page you actually found; prefer primary sources (the company&#x27;s own site, official announcements, the founder&#x27;s post-mortem). NO estimates, NO inference, NO prose.
+
+Return EXACTLY this format, one fact per line, 3-8 lines:
+FACT | &lt;the fact in one sentence, with its number/date&gt; | &lt;the exact URL it came from&gt; | &lt;verbatim quote from that page, &lt;=25 words&gt;</pre></details>
+<details><summary><span class="lg-title">S3 · gap: demand signal</span><span class="lg-meta">engine: chatgpt</span></summary><pre>You are a research tool filling ONE specific evidence gap for this idea: An AI-driven journaling web app that visually represents moods with dynamic text and color, helping users track emotional patterns over time — a consumer subscription for reflective journaling
+
+GAP (VERDICT: quantified demand (votes/points/comments)): Find quantified public demand for this: forum threads, launch posts, or surveys with vote/comment/response counts.
+
+Search the web. Return EXACTLY this format, 1-4 lines, nothing else:
+FACT | &lt;the fact in one sentence, with its number/date&gt; | &lt;the exact URL it came from&gt; | &lt;verbatim quote from that page, &lt;=25 words&gt;</pre></details>
+<details><summary><span class="lg-title">S3 · gap: market size</span><span class="lg-meta">engine: chatgpt</span></summary><pre>You are a research tool filling ONE specific evidence gap for this idea: An AI-driven journaling web app that visually represents moods with dynamic text and color, helping users track emotional patterns over time — a consumer subscription for reflective journaling
+
+GAP (WHY NOW: a bottom-up denominator): Find a bottom-up denominator: how many of the target buyer exist (directory counts, platform stats, census-like numbers).
+
+Search the web. Return EXACTLY this format, 1-4 lines, nothing else:
+FACT | &lt;the fact in one sentence, with its number/date&gt; | &lt;the exact URL it came from&gt; | &lt;verbatim quote from that page, &lt;=25 words&gt;</pre></details>
+<details><summary><span class="lg-title">Verified evidence store (49 rows)</span><span class="lg-meta">research/evidence.json — S2+S3 outputs, parsed</span></summary><pre>[Eb861b9866b] New Computer announced Dot’s shutdown on September 5, 2025, and said it would remain operational until October 5, 2025.
+    ← https://techcrunch.com/2025/09/05/personalized-ai-companion-app-dot-is-shutting-down/
+    “&quot;the product will remain operational until October 5, giving users time to download their data.&quot;”  (s2-dot-by-new-computer, 2026-08-10)
+
+[Ee036d752ae] Dot’s subscriber-only “chronicles” feature cost $11.99 per month.
+    ← https://techcrunch.com/2024/06/21/dots-ai-really-really-wants-to-get-to-know-you/
+    “&quot;You can also zoom out on your daily conversations to see “chronicles” of your journey conversing with Dot, a subscriber-only feature at $11.99 per month.&quot;”  (s2-dot-by-new-computer, 2026-08-10)
+
+[Ea3edd64650] New Computer said Dot had grown to help hundreds of thousands of people.
+    ← https://new.computer/
+    “&quot;We built Dot with love and watched it grow to help hundreds of thousands of you.&quot;”  (s2-dot-by-new-computer, 2026-08-10)
+
+[E16c55b9ec3] TechCrunch reported Appfigures data showing 24,500 lifetime iOS downloads since June 2024 and no Android version.
+    ← https://techcrunch.com/2025/09/05/personalized-ai-companion-app-dot-is-shutting-down/
+    “&quot;Appfigures sees only 24,500 lifetime downloads on iOS since launching in June 2024. (There was no Android version.)&quot;”  (s2-dot-by-new-computer, 2026-08-10)
+
+[Eeb02349b9f] New Computer said it spent the prior year exploring expansion from personal intelligence to social intelligence.
+    ← https://new.computer/
+    “&quot;We spent the last year exploring how we could expand from personal intelligence to social intelligence&quot;”  (s2-dot-by-new-computer, 2026-08-10)
+
+[Eda84120a05] The founders stated that their “Northstars” diverged and chose to separate rather than compromise either vision.
+    ← https://new.computer/
+    “&quot;our Northstars as founders had diverged. Rather than compromise either vision, we’ve decided to go our separate ways and wind down operations.&quot;”  (s2-dot-by-new-computer, 2026-08-10)
+
+[E4233e6a650] Mindsera lists its Curious plan at $0 and its Genius plan at $10.75–$14.99 per month.
+    ← https://help.mindsera.com/comparison/free-plan-vs-paid-plan
+    “&quot;Price per month FREE $10.75-$14.99&quot;”  (s2-mindsera, 2026-08-10)
+
+[Eafc07fa501] Mindsera lists Genius at $14.99 monthly or $129 annually, equivalent to $10.75 per month with 28% annual savings.
+    ← https://mindsera.com/
+    “&quot;Annual Save 28% $14.99/month Billed monthly $10.75/month $129 billed annually&quot;”  (s2-mindsera, 2026-08-10)
+
+[Eee34794703] Apple lists a Genius annual offer at $99.00.
+    ← https://apps.apple.com/us/app/mindsera-daily-ai-journaling/id6742319153
+    “&quot;Genius Annual Offer $99.00&quot;”  (s2-mindsera, 2026-08-10)
+
+[E4e2bfe2fdd] Mindsera’s press page updated July 31, 2026 reports 80K+ users, 300M+ words, 500K+ entries, and 4M+ minutes.
+    ← https://help.mindsera.com/partnerships/press-and-media
+    “&quot;Over 80k happy users around the world Over 300M words written Over 500k entries Over 4M minutes written&quot;”  (s2-mindsera, 2026-08-10)
+
+[Ecfbeb45069] Google Play lists Mindsera at 5K+ downloads, a 4.7-star rating, and 249 reviews.
+    ← https://play.google.com/store/apps/details?id=com.mindsera
+    “&quot;4.7star 249 reviews Everyone info 5K+ Downloads&quot;”  (s2-mindsera, 2026-08-10)
+
+[E678c80cb1f] Mindsera was launched in March 2023 by Chris Reinberg, who remains CEO.
+    ← https://mindsera.com/careers
+    “&quot;Mindsera was launched in March 2023 by Chris Reinberg, who remains the CEO.&quot;”  (s2-mindsera, 2026-08-10)
+
+[E327bbae9be] Markus Trasberg joined Mindsera in March 2024 as a late-stage co-founder and CTO.
+    ← https://mindsera.com/careers
+    “&quot;Chris was joined by Markus Trasberg in March 2024 as a late-stage co-founder and CTO.&quot;”  (s2-mindsera, 2026-08-10)
+
+[Ea025ca5fc4] Mindsera describes itself as an independent, user-funded team with no ads or data resale.
+    ← https://help.mindsera.com/partnerships/press-and-media
+    “&quot;From independent, user-funded team (no ads or data resale)&quot;”  (s2-mindsera, 2026-08-10)
+
+[E15848f76e2] Reflectly’s U.S. App Store listing currently advertises subscriptions at $9.99 monthly and $59.99 annually.
+    ← https://apps.apple.com/us/app/reflectly-journal-ai-diary/id1241229134
+    “&quot;Reflectly offers auto-renewing subscriptions: • $9.99 billed monthly • $59.99 billed annually&quot;”  (s2-reflectly, 2026-08-10)
+
+[Ee9d888fc0d] Reflectly’s U.S. App Store listing currently shows a 4.6-out-of-5 rating from 82K ratings.
+    ← https://apps.apple.com/us/app/reflectly-journal-ai-diary/id1241229134
+    “&quot;4.6 out of 5 82K Ratings&quot;”  (s2-reflectly, 2026-08-10)
+
+[E072b2dd0b9] Reflectly’s Google Play listing currently shows more than 1 million downloads.
+    ← https://play.google.com/store/apps/details?hl=en_US&amp;id=com.reflectlyApp
+    “&quot;1M+ Downloads&quot;”  (s2-reflectly, 2026-08-10)
+
+[E2e785baaec] By the end of 2018, Reflectly had reached 1 million users after growing its user count by more than 1000% during 2018.
+    ← https://www.linkedin.com/pulse/why-we-grew-more-than-1000-surpassed-1000000-users-br%C3%B8gger-mikkelsen
+    “&quot;By the end of the year, we welcomed our 1.000.000’th user. In total the number of users grew by more than 1000% in 2018.&quot;”  (s2-reflectly, 2026-08-10)
+
+[E1043b51538] As of January 4, 2019, Reflectly said it had sold more than $450,000 in subscriptions since August 2018.
+    ← https://www.linkedin.com/pulse/why-we-grew-more-than-1000-surpassed-1000000-users-br%C3%B8gger-mikkelsen
+    “&quot;Collectively we have sold subscriptions for more than $450.000 since August 2018.&quot;”  (s2-reflectly, 2026-08-10)
+
+[E43689a8121] Reflectly was founded in 2016 by Jakob Brøgger-Mikkelsen, Daniel Vestergaard, and Jacob Harboe Kristensen.
+    ← https://nordic9.com/news/reflectly-adds-angel-investment-to-fuel-the-growth-of-the-company-news2269937406/
+    “&quot;Reflectly, founded in 2016 by CEO Jakob Brøgger-Mikkelsen, Daniel Vestergaard, and Jacob Harboe Kristensen&quot;”  (s2-reflectly, 2026-08-10)
+
+[E1d4a206819] Reflectly secured approximately $4.3 million, or DKK 28 million, in funding on June 12, 2020.
+    ← https://www.businessofapps.com/news/mental-health-app-reflectly-raises-4-3-million-amid-sharp-user-growth/
+    “&quot;Reflectly has just secured an investment of around $4.3 million (DKK 28 million)&quot;”  (s2-reflectly, 2026-08-10)
+
+[E30bea3dc78] Rosebud Bloom currently costs $12.99 per month.
+    ← https://www.rosebud.app/
+    “&quot;$12.99/mo&quot;”  (s2-rosebud, 2026-08-10)
+
+[E4cd9c66243] Rosebud Bloom’s annual plan currently costs $107.99 per year, displayed as $8.99 per month with 30% savings.
+    ← https://www.rosebud.app/
+    “&quot;SAVE 30% Annual $8.99/mo $155.99/yr $107.99/yr&quot;”  (s2-rosebud, 2026-08-10)
+
+[E69495ab315] Rosebud’s current homepage says it is trusted by 150K+ users.
+    ← https://www.rosebud.app/
+    “&quot;Trusted by 150K+ users&quot;”  (s2-rosebud, 2026-08-10)
+
+[E819295cd00] On June 4, 2025, Rosebud reported 7,500+ paying customers.
+    ← https://www.rosebud.app/blog/rosebud-raises-6m-to-expand-the-worlds-leading-ai-journal
+    “&quot;Today, 7,500+ paying customers rely on Rosebud to guide their personal development journeys.&quot;”  (s2-rosebud, 2026-08-10)
+
+[Ef1b6750ca8] Google Play currently lists Rosebud at 100K+ downloads, a 4.4-star rating, and 2.76K reviews.
+    ← https://play.google.com/store/apps/details?hl=en_US&amp;id=co.justimagine.rosebud
+    “&quot;4.4star 2.76K reviews Everyone info 100K+ Downloads&quot;”  (s2-rosebud, 2026-08-10)
+
+[E9ffc21d247] Rosebud launched in July 2023 and was founded by Chrys Bader and Sean Dadashi.
+    ← https://help.rosebud.app/about-us/press-kit
+    “&quot;Launched in July 2023 Founded by Chrys Bader and Sean Dadashi&quot;”  (s2-rosebud, 2026-08-10)
+
+[E84a71f08dc] On June 4, 2025, Rosebud announced $6M in seed funding.
+    ← https://www.rosebud.app/blog/rosebud-raises-6m-to-expand-the-worlds-leading-ai-journal
+    “&quot;Today, we&#x27;re excited to announce that Rosebud has secured $6M in Seed funding&quot;”  (s2-rosebud, 2026-08-10)
+
+[Ed2b52e4e05] Rosebud’s June 4, 2025 seed round was led by Bessemer Venture Partners, with participation from 776, Initialized Capital, Fuel Capital, Avenir, and Tim Ferriss.
+    ← https://www.rosebud.app/blog/rosebud-raises-6m-to-expand-the-worlds-leading-ai-journal
+    “&quot;This round was led by Bessemer Venture Partners with participation from 776, Initialized Capital, Fuel Capital, Avenir, Tim Ferriss&quot;”  (s2-rosebud, 2026-08-10)
+
+[Eaa2b419e79] Woebot retired its app on June 30, 2025, after which new accounts could not be created and previous accounts could not be accessed.
+    ← https://woebothealth.com/faq/
+    “&quot;The Woebot app was retired June 30, 2025. New accounts can no longer be created, and previous accounts can no longer be accessed.&quot;”  (s2-woebot, 2026-08-10)
+
+[E9f8c22abb5] Woebot’s April 28, 2022 terms stated that its subscription fee was $0.
+    ← https://woebothealth.com/terms-webview/
+    “&quot;There is no subscription fee to be a part of Woebot.&quot;”  (s2-woebot, 2026-08-10)
+
+[E86b5e3767b] Woebot’s App Store listing reported that more than 1.5 million people had talked to the service.
+    ← https://apps.apple.com/us/app/woebot-the-mental-health-ally/id1305375832
+    “&quot;More than 1.5 million people have talked to Woebot about lots of things&quot;”  (s2-woebot, 2026-08-10)
+
+[E5fc4216f3c] Founder Alison Darcy said the shutdown was largely attributable to the cost and challenge of obtaining FDA marketing authorization.
+    ← https://www.statnews.com/2025/07/02/woebot-therapy-chatbot-shuts-down-founder-says-ai-moving-faster-than-regulators/
+    “&quot;shutting down the app is largely attributable to the cost and challenge of fulfilling the Food and Drug Administration’s requirements for marketing authorization.&quot;”  (s2-woebot, 2026-08-10)
+
+[Ef7a85a1454] Large language models made Woebot’s need to move on more pressing because the FDA had not determined how to regulate them.
+    ← https://www.statnews.com/2025/07/02/woebot-therapy-chatbot-shuts-down-founder-says-ai-moving-faster-than-regulators/
+    “&quot;the advent of large language models that the company wanted to use, but that the FDA hasn’t yet figured out how to regulate.&quot;”  (s2-woebot, 2026-08-10)
+
+[E50056dd8ba] On November 28, 2025, Fortune reported that Yara’s founders had shut down the company earlier that month.
+    ← https://fortune.com/2025/11/28/yara-ai-therapy-app-founder-shut-down-startup-decided-too-dangerous-serious-mental-health-issues/
+    “&quot;earlier this month, Braidwood and his co-founder, clinical psychologist Richard Stott, shuttered the company&quot;”  (s2-yara-ai, 2026-08-10)
+
+[E63c31ab2c9] Yara’s released product was free to use, and its planned subscription service was canceled before launch.
+    ← https://fortune.com/2025/11/28/yara-ai-therapy-app-founder-shut-down-startup-decided-too-dangerous-serious-mental-health-issues/
+    “&quot;discontinued its free-to-use product and canceled the launch of its upcoming subscription service&quot;”  (s2-yara-ai, 2026-08-10)
+
+[E0e82d840b4] Yara was largely bootstrapped with less than $1 million and had “low thousands” of users.
+    ← https://fortune.com/2025/11/28/yara-ai-therapy-app-founder-shut-down-startup-decided-too-dangerous-serious-mental-health-issues/
+    “&quot;largely bootstrapped with less than $1 million in funds and with “low thousands” of users&quot;”  (s2-yara-ai, 2026-08-10)
+
+[Ede74227e4e] On November 28, 2025, Fortune reported that Yara had run out of money in July.
+    ← https://fortune.com/2025/11/28/yara-ai-therapy-app-founder-shut-down-startup-decided-too-dangerous-serious-mental-health-issues/
+    “&quot;the company running out of money in July&quot;”  (s2-yara-ai, 2026-08-10)
+
+[E7f712f3f80] Founder Joe Braidwood said Yara stopped because AI becomes dangerous when a vulnerable user in crisis, deep trauma, or contemplating suicide reaches out.
+    ← https://www.linkedin.com/posts/joebraidwood_after-a-year-of-building-yara-ai-its-time-activity-7394436184648736769-T_Z1
+    “&quot;the moment someone truly vulnerable reaches out - someone in crisis, someone with deep trauma, someone contemplating ending their life - AI becomes dangerous.&quot;”  (s2-yara-ai, 2026-08-10)
+
+[Efff35e9438] Braidwood said startups were not the right vehicles because they faced mounting regulations and unlimited liability.
+    ← https://www.linkedin.com/posts/joebraidwood_after-a-year-of-building-yara-ai-its-time-activity-7394436184648736769-T_Z1
+    “&quot;startups, facing mounting regulations and unlimited liability, aren&#x27;t the right vehicles to bridge it.&quot;”  (s2-yara-ai, 2026-08-10)
+
+[E7903d3cb69] Braidwood said the Transformer architecture was poor at longitudinal observation and could miss signs accumulating over time.
+    ← https://fortune.com/2025/11/28/yara-ai-therapy-app-founder-shut-down-startup-decided-too-dangerous-serious-mental-health-issues/
+    “&quot;is just not very good at longitudinal observation,” making it ill-equipped to see little signs that build over time&quot;”  (s2-yara-ai, 2026-08-10)
+
+[E09e209e40f] Fortune reported that nothing alarming had happened with Yara itself before the shutdown.
+    ← https://fortune.com/2025/11/28/yara-ai-therapy-app-founder-shut-down-startup-decided-too-dangerous-serious-mental-health-issues/
+    “&quot;nothing alarming ever happened with Yara specifically&quot;”  (s2-yara-ai, 2026-08-10)
+
+[E74ce75dafc] The September 23, 2024 Hacker News launch of a WhatsApp-based journaling service received 126 points and 99 comments.
+    ← https://news.ycombinator.com/item?id=41625402
+    “&quot;126 points by rahulg on Sept 23, 2024 | hide | past | favorite | 99 comments&quot;”  (s3-demand_signal, 2026-08-10)
+
+[E5494c30522] The August 2, 2019 Hacker News launch of a web mood tracker received 37 points and 20 comments.
+    ← https://news.ycombinator.com/item?id=20590555
+    “&quot;37 points by soneca on Aug 2, 2019 | hide | past | favorite | 20 comments&quot;”  (s3-demand_signal, 2026-08-10)
+
+[E85c75d5335] The December 17, 2022 Hacker News launch of baseline, a journaling and mood-tracking app, received 24 points and 8 comments.
+    ← https://news.ycombinator.com/item?id=34029433
+    “&quot;24 points by nkalupahana on Dec 17, 2022 | hide | past | favorite | 8 comments&quot;”  (s3-demand_signal, 2026-08-10)
+
+[E16c8d96bb9] The April 20, 2025 Hacker News launch of Pensiv, an AI-supported journaling app, received 5 points and 2 comments.
+    ← https://news.ycombinator.com/item?id=43743619
+    “&quot;5 points by zshaoz on April 20, 2025 | hide | past | favorite | 2 comments&quot;”  (s3-demand_signal, 2026-08-10)
+
+[Ea3b0f8c8bd] On September 9, 2022, YouGov surveyed 5,735 U.S. adults about how often they wrote personal thoughts in a diary or journal.
+    ← https://yougov.com/en-us/daily-results/20220909-0802c-1
+    “&quot;Survey conducted on September 9, 2022 on 5735 U.S. adults&quot;”  (s3-market_size, 2026-08-10)
+
+[Ece8774a4ff] In YouGov’s September 9, 2022 survey, 11% journaled very often, 17% sometimes, and 21% rarely.
+    ← https://yougov.com/en-us/daily-results/20220909-0802c-1
+    “&quot;Very often 11% Sometimes 17% Rarely 21%&quot;”  (s3-market_size, 2026-08-10)
+
+[E6c264bff44] The 2020 Census counted 258.3 million U.S. adults aged 18 or older, representing 77.9% of the population.
+    ← https://www.census.gov/library/stories/2021/08/united-states-adult-population-grew-faster-than-nations-total-population-from-2010-to-2020.html
+    “&quot;more than three-quarters (77.9%) or 258.3 million were adults, 18 years or older&quot;”  (s3-market_size, 2026-08-10)</pre></details>
+<details><summary><span class="lg-title">S4 · compose prompt (memo)</span><span class="lg-meta">engine: chatgpt — KNOWN INFORMATION = the store above</span></summary><pre>You are writing an investment-memo-grade scout report for a startup idea, to the standard of Bessemer&#x27;s published internal memos (Shopify, Twilio, Pinterest). A memo does not hedge: it commits to a verdict, argues one causal chain, and gives the bear case real estate. Every anchor must be a REAL company from the KNOWN INFORMATION below — you may not invent anchors.
+
+THE IDEA: An AI-driven journaling web app that visually represents moods with dynamic text and color, helping users track emotional patterns over time — a consumer subscription for reflective journaling
+
+THE BUILDER: Senior ML engineer; deep LLM-agent infrastructure experience; working solo beside a demanding day job; has existing startup-data corpora and an agent team for research automation; no existing audience/distribution. Capital: self-funded, modest budget; no outside funding wanted. Wants: a compounding product business, not client work.
+
+KNOWN INFORMATION (verified evidence — cite these by name in anchors):
+- New Computer announced Dot’s shutdown on September 5, 2025, and said it would remain operational until October 5, 2025. [s2-dot-by-new-computer]
+- Dot’s subscriber-only “chronicles” feature cost $11.99 per month. [s2-dot-by-new-computer]
+- New Computer said Dot had grown to help hundreds of thousands of people. [s2-dot-by-new-computer]
+- TechCrunch reported Appfigures data showing 24,500 lifetime iOS downloads since June 2024 and no Android version. [s2-dot-by-new-computer]
+- New Computer said it spent the prior year exploring expansion from personal intelligence to social intelligence. [s2-dot-by-new-computer]
+- The founders stated that their “Northstars” diverged and chose to separate rather than compromise either vision. [s2-dot-by-new-computer]
+- Mindsera lists its Curious plan at $0 and its Genius plan at $10.75–$14.99 per month. [s2-mindsera]
+- Mindsera lists Genius at $14.99 monthly or $129 annually, equivalent to $10.75 per month with 28% annual savings. [s2-mindsera]
+- Apple lists a Genius annual offer at $99.00. [s2-mindsera]
+- Mindsera’s press page updated July 31, 2026 reports 80K+ users, 300M+ words, 500K+ entries, and 4M+ minutes. [s2-mindsera]
+- Google Play lists Mindsera at 5K+ downloads, a 4.7-star rating, and 249 reviews. [s2-mindsera]
+- Mindsera was launched in March 2023 by Chris Reinberg, who remains CEO. [s2-mindsera]
+- Markus Trasberg joined Mindsera in March 2024 as a late-stage co-founder and CTO. [s2-mindsera]
+- Mindsera describes itself as an independent, user-funded team with no ads or data resale. [s2-mindsera]
+- Reflectly’s U.S. App Store listing currently advertises subscriptions at $9.99 monthly and $59.99 annually. [s2-reflectly]
+- Reflectly’s U.S. App Store listing currently shows a 4.6-out-of-5 rating from 82K ratings. [s2-reflectly]
+- Reflectly’s Google Play listing currently shows more than 1 million downloads. [s2-reflectly]
+- By the end of 2018, Reflectly had reached 1 million users after growing its user count by more than 1000% during 2018. [s2-reflectly]
+- As of January 4, 2019, Reflectly said it had sold more than $450,000 in subscriptions since August 2018. [s2-reflectly]
+- Reflectly was founded in 2016 by Jakob Brøgger-Mikkelsen, Daniel Vestergaard, and Jacob Harboe Kristensen. [s2-reflectly]
+- Reflectly secured approximately $4.3 million, or DKK 28 million, in funding on June 12, 2020. [s2-reflectly]
+- Rosebud Bloom currently costs $12.99 per month. [s2-rosebud]
+- Rosebud Bloom’s annual plan currently costs $107.99 per year, displayed as $8.99 per month with 30% savings. [s2-rosebud]
+- Rosebud’s current homepage says it is trusted by 150K+ users. [s2-rosebud]
+- On June 4, 2025, Rosebud reported 7,500+ paying customers. [s2-rosebud]
+- Google Play currently lists Rosebud at 100K+ downloads, a 4.4-star rating, and 2.76K reviews. [s2-rosebud]
+- Rosebud launched in July 2023 and was founded by Chrys Bader and Sean Dadashi. [s2-rosebud]
+- On June 4, 2025, Rosebud announced $6M in seed funding. [s2-rosebud]
+- Rosebud’s June 4, 2025 seed round was led by Bessemer Venture Partners, with participation from 776, Initialized Capital, Fuel Capital, Avenir, and Tim Ferriss. [s2-rosebud]
+- Woebot retired its app on June 30, 2025, after which new accounts could not be created and previous accounts could not be accessed. [s2-woebot]
+- Woebot’s April 28, 2022 terms stated that its subscription fee was $0. [s2-woebot]
+- Woebot’s App Store listing reported that more than 1.5 million people had talked to the service. [s2-woebot]
+- Founder Alison Darcy said the shutdown was largely attributable to the cost and challenge of obtaining FDA marketing authorization. [s2-woebot]
+- Large language models made Woebot’s need to move on more pressing because the FDA had not determined how to regulate them. [s2-woebot]
+- On November 28, 2025, Fortune reported that Yara’s founders had shut down the company earlier that month. [s2-yara-ai]
+- Yara’s released product was free to use, and its planned subscription service was canceled before launch. [s2-yara-ai]
+- Yara was largely bootstrapped with less than $1 million and had “low thousands” of users. [s2-yara-ai]
+- On November 28, 2025, Fortune reported that Yara had run out of money in July. [s2-yara-ai]
+- Founder Joe Braidwood said Yara stopped because AI becomes dangerous when a vulnerable user in crisis, deep trauma, or contemplating suicide reaches out. [s2-yara-ai]
+- Braidwood said startups were not the right vehicles because they faced mounting regulations and unlimited liability. [s2-yara-ai]
+- Braidwood said the Transformer architecture was poor at longitudinal observation and could miss signs accumulating over time. [s2-yara-ai]
+- Fortune reported that nothing alarming had happened with Yara itself before the shutdown. [s2-yara-ai]
+- The September 23, 2024 Hacker News launch of a WhatsApp-based journaling service received 126 points and 99 comments. [s3-demand_signal]
+- The August 2, 2019 Hacker News launch of a web mood tracker received 37 points and 20 comments. [s3-demand_signal]
+- The December 17, 2022 Hacker News launch of baseline, a journaling and mood-tracking app, received 24 points and 8 comments. [s3-demand_signal]
+- The April 20, 2025 Hacker News launch of Pensiv, an AI-supported journaling app, received 5 points and 2 comments. [s3-demand_signal]
+- On September 9, 2022, YouGov surveyed 5,735 U.S. adults about how often they wrote personal thoughts in a diary or journal. [s3-market_size]
+- In YouGov’s September 9, 2022 survey, 11% journaled very often, 17% sometimes, and 21% rarely. [s3-market_size]
+- The 2020 Census counted 258.3 million U.S. adults aged 18 or older, representing 77.9% of the population. [s3-market_size]
+
+THE THREE DEPTH RULES (violating any of these makes the report worthless):
+- CAUSAL CHAINS, NOT ATTRIBUTES: every section advances one chain from evidence to verdict. Never list features of the market/product/team — state what each fact PROVES for the next claim.
+- NUMBERS CARRY TIME + DENOMINATOR: never &quot;strong retention&quot; — always the curve (&quot;75% at month 3, 50-60% at month 12&quot;). Never a top-down TAM — always bottom-up (buyer count x segment x price).
+- THE BEAR CASE CHANGES DECISIONS: risks are named, dated, mechanized (how exactly it kills, per a named comp&#x27;s death), and each one states what the builder DOES differently when it fires.
+
+PRODUCE EXACTLY THESE SECTIONS, IN THIS ORDER:
+
+1. THE VERDICT (at the TOP) — one committed sentence (build / conditional / pass), the single strongest reason, the single gravest risk, then 3-4 load-bearing numbers. Staged form allowed: &quot;Build IF X; evidence Y upgrades/kills this by date Z.&quot;
+
+2. THE IDEA — a general, plain-language description of what this product IS: what a user sees and does with it, who it is for, what it replaces, and how it makes money. 3-5 sentences a non-technical reader can follow. No verdict language here — describe, don&#x27;t judge.
+
+3. WHY NOW — the structural shift that opens THIS market NOW, the specific buyer it unlocks with price evidence, and a bottom-up TAM. Name why the window is real AND what closes it.
+
+4. THE PROJECTION — phase-by-phase first 18 months for THIS builder as a causal chain: per phase, what they ship, the metric range with its anchor company named, WHAT THIS PHASE MUST PROVE for the next phase to be reachable (the pass/kill evidence, named in advance), and how THIS builder&#x27;s profile bends the curve vs the anchor.
+
+5. THE COMPARISON SET — 2 role models + 2 cautionary comps. Per comp: the QUANTIFIED mechanism that transfers (the number/curve, not the company name) and WHERE the resemblance breaks for this builder. For incumbent comps, name the INCENTIVE reason they cannot respond.
+
+6. THE SCOUT&#x27;S GRADES — grade A-F on: Market Timing, Builder-Idea Fit, Moat, Distribution Risk. One blunt line each, PLUS each grade&#x27;s MOVER: the specific watchable evidence that moves it one step up or down, with where to watch.
+
+7. BUILDER-IDEA FIT — the epistemic claim: why does THIS builder see THIS gap (lived exposure, not resume)? What do they know that the median entrant doesn&#x27;t? End with the honest gap: the skill/role they lack, stated plainly.
+
+8. KILL CONDITIONS — at least 3, each with: (a) the watchable signal, (b) the date it resolves by, (c) the mechanism by which it kills (borrowed from a named comp&#x27;s death), (d) what the builder DOES DIFFERENTLY when it fires.
+
+Keep it under 1,800 words. Memo voice: declarative, specific, numbers over adjectives, no hedging qualifiers. The verdict must be deletable-test-proof: if the last section could be deleted without anyone noticing, the report never arrived anywhere.</pre></details>
+<details><summary><span class="lg-title">Engine output · final harvest</span><span class="lg-meta">harvest.md — what the publisher received</span></summary><pre>1. THE VERDICT
+CONDITIONAL BUILD: launch the non-clinical visual-history wedge and kill it on November 10, 2026 if fewer than 20 users pay or fewer than 30% of the first 50 activated users return in week 8, because a modeled 28.4 million frequent-journaler denominator, Rosebud’s 7,500+ paying customers, and Reflectly’s one million users plus $450,000 of subscriptions prove a paid category, while Pensiv’s five-point launch makes this zero-audience builder’s distribution risk the gravest threat. [1] [2] [3] [4]
+2. THE IDEA
+The product is a private web journal for people who already write to process emotions but do not consistently extract patterns. A user writes an entry; the app converts its tone, wording, and intensity into dynamic typography and color, then places the entry in a longitudinal mood map. Weekly and monthly views show recurring triggers, emotional transitions, and representative excerpts, replacing paper journals, basic mood trackers, and open-ended AI conversations. A free tier captures entries; a $9.99 monthly or $79 annual subscription unlocks unlimited history, pattern summaries, customization, and exports.
+3. WHY NOW
+The category has crossed from “people journal” to “people pay AI to interpret journals.” Mindsera charges $10.75–$14.99 monthly and reports 80K+ users; Reflectly charges $9.99 monthly or $59.99 annually and has more than one million Google Play downloads; Rosebud charges $12.99 monthly or $107.99 annually and reported 7,500+ paying customers. Those numbers establish both a consumer price band and a specific buyer: the self-directed journaler seeking reflection, not treatment. [5] [3] [2]
+The bottom-up denominator begins with 258.3 million U.S. adults in the 2020 Census. In a 2022 YouGov survey of 5,735 adults, 11% journaled very often and 17% sometimes; applying those rates produces 28.4 million frequent journalers and 72.3 million frequent-or-sometimes journalers. At Reflectly’s $59.99 and Rosebud’s $107.99 annual prices, the frequent-only segment represents $1.70–$3.07 billion of gross annual subscription spend; 0.1% penetration equals 28,413 payers and $1.70–$3.07 million ARR. This is an addressable-spend model, not a conversion forecast. [1] [3] [2]
+The window is real because Mindsera and Rosebud launched in 2023 and already reached reported audiences of 80K+ and 150K+ users, while Rosebud raised $6 million. It closes when funded incumbents turn dynamic color and AI summaries into standard features. The wedge therefore cannot be “AI journaling”; it must be a user-trained visual language whose utility increases with months of private history. [5] [2]
+4. THE PROJECTION
+Phase 1 — August 10 to November 10, 2026. Ship entry-to-visual transformation, a 7/30-day mood map, user corrections, billing, and data export; exclude therapy advice, companion chat, and social features. Target 150–400 signups, 60–120 activated users—defined as five entries within 14 days—and 20–30 payers at $9.99 monthly. The 126-point, 99-comment WhatsApp-journaling launch proves launch attention exists; Pensiv’s five points and two comments prove that “AI journaling” alone does not earn it. Phase 2 opens only with 20 payers and 30% week-8 activity among the first 50 activated users. The builder’s LLM background accelerates model iteration; zero audience and weak consumer-design evidence slow acquisition and activation. [4]
+Phase 2 — November 11, 2026 to February 10, 2027. Ship weekly pattern recaps, visual-history search, user corrections, and an explanation of why each pattern appeared. Target 500–1,200 registered users, 50–120 payers, and 2,000–6,000 monthly entries. Mindsera’s 80K users and 500K entries make repeated writing the engagement ledger; Rosebud’s 7,500 payers prove that an AI reflection loop can support a subscription. Phase 3 requires 35% of Phase 1 payers still paying at month 3 and at least 50% of retained users opening their visual history weekly. The builder’s evaluation discipline improves trust and correction loops; emotional-product taste remains the bottleneck. [5] [2]
+Phase 3 — February 11 to August 10, 2027. Ship annual recaps, private share cards, referral hooks, and one repeatable acquisition channel. Target 1,500–5,000 registered users, 150–400 payers, and $1,500–$4,000 MRR. Reflectly’s one million users, more than 1,000% user growth during 2018, and $450,000 of subscriptions sold from August 2018 to January 2019 set the consumer-distribution bar; model quality without distribution has no comparable outcome in the evidence set. Phase 4 requires one channel delivering 100 activated users per month for three consecutive months at no more than $30 acquisition cost. This builder remains far below Reflectly’s curve because there is no audience, mobile footprint, or growth cofounder. [3]
+Phase 4 — August 11, 2027 to February 10, 2028. Ship a personalized visual vocabulary learned from user corrections, annual billing, and longitudinal exports; do not add a social network. Target 4,000–12,000 registered users, 400–1,000 payers, and $4,000–$10,000 MRR. Rosebud’s 7,500+ payers by June 2025 following a July 2023 launch is the scale anchor; the solo, self-funded target is 5%–13% of that payer count. A compounding business exists only if month-12 paid retention reaches 35%, 40% of active users hold at least 90 days of history, and 25% of new activations arrive organically or by referral. The demanding day job caps support and iteration, so native-platform expansion remains off the roadmap until those gates clear. [2]
+5. THE COMPARISON SET
+Role model — Rosebud. The transferable mechanism is 7,500+ payers at $12.99 monthly, 150K+ users, and a $6 million seed: consumers pay for an AI-mediated reflection loop. The resemblance breaks because Rosebud has two founders, venture funding, and established app distribution. Its incentive constraint is breadth: it must defend a broad personal-development subscription, so it cannot rationally reorient around an art-first niche unless that niche lifts renewal; it can still copy the feature. [2]
+Role model — Reflectly. The transferable mechanism is one million users by the end of 2018 after more than 1,000% annual user growth and over $450,000 of subscriptions sold from August 2018 to January 2019; consumer journaling scales through product feel and distribution. The resemblance breaks at three founders, $4.3 million of funding, and a large mobile funnel. Its incentive constraint is funnel preservation: a personalized visual grammar adds onboarding and support complexity to a product already serving a mass-market workflow. [3]
+Caution — Dot by New Computer. The transferable mechanism is negative: an $11.99 subscriber feature and claimed reach to hundreds of thousands did not prevent shutdown after the founders’ Northstars diverged while expanding from personal to social intelligence; Appfigures recorded 24,500 lifetime iOS downloads. The resemblance breaks because this builder has no cofounder conflict, but solo side-project scarcity makes roadmap drift equally terminal. [6]
+Caution — Yara AI. The transferable mechanism is free usage, low-thousands scale, less than $1 million of bootstrapped capital, money exhausted in July 2025, and shutdown in November 2025 after the founders concluded that crisis use, liability, and poor longitudinal observation made the product unsafe. The resemblance breaks only while this product remains descriptive rather than therapeutic. [7]
+6. THE SCOUT&#x27;S GRADES
+Market Timing — B. Paid demand exists; move to A if activation-to-paid conversion exceeds 15% and month-3 paid retention exceeds 35% by February 10, 2027, or to C if conversion falls below 5% or retention below 20%; watch billing and cohort analytics.
+Builder-Idea Fit — C. The builder can build the intelligence layer but lacks consumer-journaling and emotional-design evidence; move to B if 10 of the first 20 retained interviewees name visual history as the reason they pay, or to D if they primarily request therapy or companionship; watch interviews and cancellation reasons.
+Moat — D. Dynamic text and color are copyable; move to C when 40% of active users have 90-day histories and corrections measurably alter later summaries, or to E if 90-day-history users retain no better than first-week users; watch correction reuse, history depth, and cohort retention.
+Distribution Risk — F. No audience is the central defect; move to E only after one source produces 100 activated users monthly for three months at CAC no higher than $30, and remain F if launches resemble Pensiv’s five points and two comments; watch source-tagged activation cohorts. [4]
+7. BUILDER-IDEA FIT
+The builder does not possess a privileged journaling insight. Their lived advantage is operating under high cognitive load while using LLM agents to turn repeated, messy text into structured decisions; they know that context loss, false patterning, and black-box summaries destroy trust. That supports a stronger correction, memory, and evaluation loop than the median consumer-journal entrant can build. It does not supply visual taste, emotional-language judgment, safety practice, or consumer distribution. The honest missing role is a consumer product-and-growth operator with mental-wellness safety judgment.
+8. KILL CONDITIONS
+Demand failure. Signal: fewer than 20 payers or less than 30% week-8 activity among the first 50 activated users. Resolution date: November 10, 2026. Mechanism: failing the core gate creates incompatible personal-journal and social-companion directions—the Northstar split that ended Dot. Action: add no chat or social features; conduct 20 churn interviews, narrow to the visual-history job, and stop if that job is not named. [6]
+Safety failure. Signal: before the first 1,000 entries or February 10, 2027, any credible case in which a user depends on the app during crisis, trauma, or suicidal ideation. Mechanism: Yara shut after concluding that vulnerable crisis use made AI dangerous and exposed startups to unlimited liability. Action: remove prescriptive responses, restrict output to user-authored text and descriptive visualization, add crisis routing, and shut the product if users will not pay within that boundary. [7]
+Regulatory failure. Signal: by May 10, 2027, retention or acquisition requires claims of diagnosis, treatment, or clinical efficacy. Mechanism: Woebot retired on June 30, 2025 after FDA marketing-authorization cost and unresolved LLM regulation made the app untenable despite more than 1.5 million users. Action: delete clinical claims and scoring; if the remaining wellness product fails the Phase 3 gates, pass on the market. [8]
+Distribution-economics failure. Signal: by August 10, 2027, no channel produces 100 activated users monthly for three months at CAC at or below $30, or MRR remains below $1,500. Mechanism: Yara reached only low-thousands usage, canceled its subscription launch, and ran out of money before shutdown. Action: stop acquisition spending, serve only profitable retained users, and close the project if annualized gross profit does not cover software and support costs. [7]
+
+## References
+
+1. [Market_Size](https://yougov.com/en-us/daily-results/20220909-0802c-1)
+2. [Rosebud](https://www.rosebud.app/)
+3. [Reflectly](https://apps.apple.com/us/app/reflectly-journal-ai-diary/id1241229134)
+4. [Demand_Signal](https://news.ycombinator.com/item?id=41625402)
+5. [Mindsera](https://help.mindsera.com/comparison/free-plan-vs-paid-plan)
+6. [Dot By New Computer](https://techcrunch.com/2025/09/05/personalized-ai-companion-app-dot-is-shutting-down/)
+7. [Yara Ai](https://fortune.com/2025/11/28/yara-ai-therapy-app-founder-shut-down-startup-decided-too-dangerous-serious-mental-health-issues/)
+8. [Woebot](https://woebothealth.com/faq/)
+</pre></details>
+</body>
+</html>

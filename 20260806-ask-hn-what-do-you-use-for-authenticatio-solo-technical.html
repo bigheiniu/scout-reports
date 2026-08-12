@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Flat-Price Developer Auth — Scout Reports</title>
+<script>
+(function(){try{
+  var t=localStorage.getItem('scout-theme');
+  if(!t&&window.matchMedia&&matchMedia('(prefers-color-scheme: light)').matches)t='light';
+  if(t==='light')document.documentElement.setAttribute('data-theme','light');
+}catch(e){}})();
+</script>
+<style>
+/* Two validated theme palettes behind one token set. Dark is the default
+   (works with JS disabled); html[data-theme=light] swaps every token, and the
+   baked chart SVGs follow because their colors ride the same tokens. The
+   -wash/-ring tokens replace hardcoded rgba() tints so translucent accents
+   also restyle per theme. Light values are darker steps of the same hues so
+   text/status colors keep contrast on white (violet-600/emerald-600/amber-700/
+   red-600 family). */
+:root{--bg:#0a0a0b;--surface:#131316;--surface2:#1a1a1f;--ink:#f4f4f5;
+--ink2:#a1a1aa;--ink3:#71717a;--accent:#a78bfa;--accent2:#8b5cf6;
+--good:#34d399;--warn:#fbbf24;--bad:#f87171;--border:#27272a;
+--accent-wash:rgba(167,139,250,.14);--link-line:rgba(167,139,250,.4);
+--ring:rgba(167,139,250,.35);--good-wash:rgba(52,211,153,.15);
+--warn-wash:rgba(251,191,36,.15);--bad-wash:rgba(248,113,113,.12);
+--btn-border:var(--border);--radius:12px;}
+html[data-theme=light]{--bg:#fafafa;--surface:#ffffff;--surface2:#f4f4f5;
+--ink:#18181b;--ink2:#52525b;--ink3:#71717a;--accent:#7c3aed;
+--accent2:#6d28d9;--good:#047857;--warn:#b45309;--bad:#dc2626;
+--border:#e4e4e7;
+--accent-wash:rgba(124,58,237,.10);--link-line:rgba(124,58,237,.45);
+--ring:rgba(124,58,237,.28);--good-wash:rgba(4,120,87,.12);
+--warn-wash:rgba(180,83,9,.12);--bad-wash:rgba(220,38,38,.10);
+/* the light border token (#e4e4e7) is too faint for a CONTROL's resting
+   border on white — the toggle needs the same always-visible resting
+   affordance the round-5 ↗ fix established. One step darker for buttons. */
+--btn-border:#d4d4d8;}
+*{box-sizing:border-box;}html{scroll-behavior:smooth;}
+body{margin:0;background:var(--bg);color:var(--ink);
+font:16px/1.65 "Inter",-apple-system,"Segoe UI",Roboto,sans-serif;}
+a{color:var(--accent);text-decoration:none;}a:hover{text-decoration:underline;}
+.topbar{display:flex;justify-content:space-between;align-items:center;
+max-width:1200px;margin:0 auto;padding:18px 24px;font-size:.85rem;color:var(--ink3);}
+.topbar .brand{color:var(--ink);font-weight:700;font-size:1rem;}
+.topbar-right{display:flex;align-items:center;gap:14px;}
+@media(max-width:600px){.tagline-mini{display:none;}}
+.theme-toggle{display:inline-flex;align-items:center;gap:6px;cursor:pointer;
+background:var(--surface);border:1px solid var(--btn-border);color:var(--ink2);
+font:inherit;font-size:.78rem;font-weight:600;padding:5px 12px;
+border-radius:999px;transition:border-color .15s,color .15s;}
+.theme-toggle:hover{border-color:var(--accent);color:var(--ink);}
+/* show the icon of the theme the button SWITCHES TO */
+.theme-toggle .ico-moon{display:none;}
+html[data-theme=light] .theme-toggle .ico-sun{display:none;}
+html[data-theme=light] .theme-toggle .ico-moon{display:inline;}
+.wrap{max-width:1200px;margin:0 auto;padding:12px 24px 100px;}
+.pill{display:inline-block;border:1px solid var(--border);background:var(--surface);
+color:var(--ink2);font-size:.75rem;font-weight:600;padding:3px 12px;
+border-radius:999px;margin-right:8px;}
+.pill.free{border-color:var(--good);color:var(--good);}
+.tag-chip{display:inline-block;background:var(--accent-wash);color:var(--accent);
+font-size:.72rem;font-weight:600;padding:3px 10px;border-radius:999px;
+margin-right:6px;}
+.reader-grid{display:grid;grid-template-columns:minmax(0,1fr) 240px;gap:36px;
+align-items:start;}
+@media(max-width:900px){.reader-grid{grid-template-columns:1fr;}.toc{display:none;}}
+.report-main{background:var(--surface);border:1px solid var(--border);
+border-radius:var(--radius);padding:34px 40px;min-width:0;}
+@media(max-width:600px){.report-main{padding:20px 16px;}
+.wrap{padding:12px 12px 80px;}}
+.toc{position:sticky;top:24px;font-size:.83rem;}
+.toc .toc-title{color:var(--ink3);text-transform:uppercase;letter-spacing:.08em;
+font-size:.7rem;font-weight:700;margin-bottom:10px;}
+.toc a{display:block;color:var(--ink2);padding:4px 0;border-left:2px solid var(--border);
+padding-left:12px;}
+.toc a:hover{color:var(--ink);text-decoration:none;border-left-color:var(--accent);}
+.crumb{margin-bottom:12px;font-size:.85rem;}
+.rep-head h1{font-size:clamp(1.5rem,4vw,2.1rem);margin:10px 0 6px;
+letter-spacing:-.025em;line-height:1.2;overflow-wrap:anywhere;}
+.rep-head .dek{color:var(--ink2);font-size:1rem;line-height:1.55;margin:0 0 12px;
+max-width:760px;overflow-wrap:anywhere;}
+.rep-head .meta-row{color:var(--ink3);font-size:.82rem;padding-bottom:18px;
+border-bottom:1px solid var(--border);margin-bottom:8px;}
+h2{font-size:1.4rem;font-weight:800;margin:34px 0 12px;padding-top:18px;
+border-top:1px solid var(--border);letter-spacing:-.015em;
+display:flex;align-items:baseline;gap:10px;}
+h2 .sec-n{display:inline-flex;align-items:center;justify-content:center;
+min-width:26px;height:26px;padding:0 6px;border-radius:7px;
+background:var(--surface2);border:1px solid var(--border);color:var(--accent);
+font-size:.85rem;font-weight:800;flex:none;align-self:center;}
+h2 .sec-ico{color:var(--accent);flex:none;align-self:center;opacity:.9;}
+.report-main h2:first-of-type{border-top:none;padding-top:4px;}
+p{margin:10px 0;color:var(--ink);}ul,ol{padding-left:24px;margin:10px 0;}
+li{margin:6px 0;}strong{color:var(--ink);}em{color:var(--ink2);}
+code{background:var(--surface2);border-radius:4px;padding:1px 6px;font-size:.85em;}
+a:not(.cite){text-decoration:underline;text-decoration-color:var(--link-line);
+text-underline-offset:2px;text-decoration-thickness:1px;}
+a:not(.cite):hover{text-decoration-color:var(--accent);}
+a.cite{color:var(--accent);font-weight:700;font-size:.78em;vertical-align:super;
+text-decoration:none;padding:0 1px;}
+a.cite:hover{text-decoration:underline;}
+li.ref-hit{background:var(--accent-wash);border-radius:6px;transition:background 1.2s;}
+.dt{color:var(--accent);font-weight:600;white-space:nowrap;}
+.thr{color:var(--ink);font-weight:700;}
+.prose-card{background:var(--surface2);border:1px solid var(--border);
+border-radius:10px;padding:4px 18px 10px;margin:12px 0;}
+.prose-card .lede{color:var(--ink);font-weight:600;font-size:1.02rem;
+line-height:1.6;margin:12px 0 8px;}
+.verdict-card{background:var(--surface2);border:1px solid var(--accent2);
+border-radius:10px;padding:14px 18px;margin:14px 0;font-weight:600;}
+.verdict-card .k{color:var(--accent);font-size:.7rem;text-transform:uppercase;
+letter-spacing:.06em;font-weight:800;margin-bottom:6px;}
+.metric-strip{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));
+gap:10px;margin:16px 0 6px;}
+.metric-strip .stat{background:var(--surface2);border:1px solid var(--border);
+border-radius:10px;padding:12px 14px;}
+.metric-strip .stat .v{font-size:1.15rem;font-weight:800;letter-spacing:-.01em;}
+.metric-strip .stat .k{color:var(--ink2);font-size:.72rem;margin-top:3px;}
+.metric-strip .stat .kq{color:var(--ink3);font-size:.68rem;margin-top:1px;}
+.chart{margin:16px 0 8px;padding:0;background:var(--surface2);
+border:1px solid var(--border);border-radius:10px;padding:16px 18px 10px;}
+.chart figcaption{color:var(--ink3);font-size:.75rem;margin-top:8px;}
+/* keep chart text legible on phones: rather than let the 720-wide SVG scale
+   its labels down to ~4px, give the figure a min-width and scroll horizontally
+   below that so the type never drops under a readable floor. */
+.chart svg{min-width:440px;}
+.chart{overflow-x:auto;}
+.comp-table{width:100%;border-collapse:collapse;margin:14px 0;font-size:.9rem;
+table-layout:fixed;}
+/* fixed layout + explicit column weights: the two prose columns (mechanism /
+   why-it-breaks) carry the substance and get the width; a long compound
+   company name ("Hacker News/Y Combinator moderation") WRAPS instead of
+   claiming half the table and starving the prose into one-word lines. */
+.comp-table col.c-company{width:17%;}
+.comp-table col.c-role{width:11%;}
+.comp-table col.c-mech{width:34%;}
+.comp-table col.c-breaks{width:33%;}
+.comp-table col.c-ref{width:5%;}
+.comp-table th{text-align:left;color:var(--ink3);font-size:.7rem;
+text-transform:uppercase;letter-spacing:.06em;font-weight:700;padding:8px 12px;
+border-bottom:1px solid var(--border);}
+.comp-table td{padding:11px 12px;border-bottom:1px solid var(--border);
+vertical-align:top;color:var(--ink2);overflow-wrap:break-word;}
+.comp-table td.company{color:var(--ink);font-weight:700;}
+.comp-table td.mech{color:var(--ink);}
+.role-pill{display:inline-block;font-size:.7rem;font-weight:700;padding:2px 9px;
+border-radius:999px;white-space:nowrap;}
+.role-pill.model{background:var(--good-wash);color:var(--good);}
+.role-pill.caution{background:var(--warn-wash);color:var(--warn);}
+/* v3 five-role taxonomy: positive-reference roles ride the good wash,
+   substitute is neutral-accent, pitfall rides the bad wash — the word is
+   always on the pill, color never the sole carrier */
+.role-pill.core,.role-pill.benchmark,.role-pill.rising{
+background:var(--good-wash);color:var(--good);}
+.role-pill.substitute{background:var(--accent-wash);color:var(--accent);}
+.role-pill.pitfall{background:var(--bad-wash);color:var(--bad);}
+.role-pill.reference{background:var(--surface2);color:var(--ink2);
+border:1px solid var(--border);}
+/* v3 layered comp table: five analysis columns; company column narrow */
+.comp-v3 col.c3-company{width:16%;}
+.comp-v3 col.c3-why{width:19%;}
+.comp-v3 col.c3-what{width:25%;}
+.comp-v3 col.c3-outcome{width:21%;}
+.comp-v3 col.c3-buyers{width:19%;}
+.comp-v3 td{font-size:.85rem;}
+.comp-v3 td.company{white-space:normal;}
+.comp-v3 td.company .role-pill{margin-top:6px;}
+.comp-purpose{color:var(--ink3);font-size:.68rem;margin-top:4px;
+text-transform:uppercase;letter-spacing:.04em;}
+.comp-absent{color:var(--ink2);font-size:.85rem;margin:8px 0;}
+.comp-absent .role-pill{margin-right:6px;}
+.comp-table td .na{color:var(--ink3);}
+.comp-table td .cond{color:var(--good);font-weight:700;font-size:.7rem;
+text-transform:uppercase;letter-spacing:.04em;margin-right:4px;}
+@media(max-width:680px){
+.comp-table,.comp-table tbody,.comp-table tr,.comp-table td{display:block;width:100%;}
+.comp-table thead{display:none;}
+.comp-table tr{background:var(--surface2);border:1px solid var(--border);
+border-radius:10px;margin:10px 0;padding:6px 4px;}
+.comp-table td{border:none;padding:6px 14px;}
+.comp-table td::before{content:attr(data-label);display:block;color:var(--ink3);
+font-size:.66rem;text-transform:uppercase;letter-spacing:.06em;font-weight:700;
+margin-bottom:2px;}
+.comp-table td.company{white-space:normal;}}
+.phase-stack{display:flex;flex-direction:column;gap:10px;margin:14px 0;}
+.phase-card{background:var(--surface2);border:1px solid var(--border);
+border-radius:10px;padding:12px 16px;border-left:3px solid var(--accent2);}
+.phase-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:4px;}
+.phase-n{background:var(--accent2);color:#fff;font-size:.7rem;font-weight:800;
+border-radius:6px;padding:1px 8px;}
+.phase-when{color:var(--ink);font-weight:700;font-size:.9rem;}
+.phase-mrr{margin-left:auto;color:var(--accent);font-weight:800;font-size:.85rem;}
+.phase-body{color:var(--ink2);font-size:.9rem;}
+.kill-card{background:var(--surface2);border-left:3px solid var(--bad);
+border-radius:0 10px 10px 0;padding:10px 16px;margin:10px 0;}
+.kill-title{color:var(--ink);font-weight:800;font-size:.9rem;margin-bottom:3px;}
+.kill-body{color:var(--ink2);font-size:.9rem;}
+.disc-note{color:var(--ink3);font-size:.8rem;font-style:italic;margin:6px 0 12px;}
+.disc-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));
+gap:12px;margin:10px 0;}
+.disc-card{background:var(--surface2);border:1px solid var(--border);
+border-radius:10px;padding:12px 16px;}
+.disc-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap;
+margin-bottom:6px;font-size:.75rem;}
+.disc-platform{display:inline-flex;align-items:center;gap:5px;
+color:var(--accent);font-weight:700;}
+.disc-meta{color:var(--ink3);}
+.labeled-claim{margin:10px 0;}
+.claim-label{display:inline-block;font-size:.7rem;font-weight:800;
+letter-spacing:.06em;text-transform:uppercase;color:var(--accent);
+background:var(--accent-wash);border-radius:6px;padding:1px 8px;
+margin-right:6px;vertical-align:1px;}
+.disc-verify{font-size:.68rem;font-weight:700;padding:1px 7px;
+border-radius:999px;border:1px solid var(--border);white-space:nowrap;}
+.disc-verify.ok{color:var(--good);}
+.disc-verify.bad{color:var(--bad);}
+.disc-verify.na{color:var(--ink3);font-weight:400;}
+.disc-src{margin-left:auto;font-size:.72rem;}
+.disc-quote{margin:0;color:var(--ink2);font-size:.88rem;line-height:1.55;
+border-left:2px solid var(--border);padding-left:12px;}
+.refs{font-size:.86rem;color:var(--ink2);}
+.refs li{margin:8px 0;}
+.ref-url{display:block;color:var(--ink3);font-size:.76rem;word-break:break-all;}
+.tools-note{color:var(--ink3);font-size:.8rem;font-style:italic;}
+footer{max-width:1200px;margin:40px auto 0;padding:0 24px;color:var(--ink3);
+font-size:.78rem;}
+</style>
+</head>
+<body>
+<div class="topbar"><span class="brand">Scout Reports</span><span class="topbar-right"><span class="tagline-mini">free idea-validation catalog</span><button class="theme-toggle" type="button" aria-label="Switch between dark and light theme" aria-pressed="false"><svg class="ico-sun" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg><svg class="ico-moon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg><span class="theme-label">Light</span></button></span></div>
+<div class="wrap"><article class="report" data-slug="20260806-ask-hn-what-do-you-use-for-authenticatio-solo-technical">
+<header class="rep-head"><div class="crumb"><a href="index.html">← All reports</a></div><span class="pill free">Free report</span><span class="tag-chip" title="products whose buyer is a software developer">devtools</span><span class="tag-chip" title="identity, authentication, authorization, trust">security-auth</span><span class="tag-chip" title="recurring-revenue software sold to businesses">b2b-saas</span><h1>Flat-Price Developer Auth</h1><p class="dek">A developer-first authentication/authorization product for solo and small-team builders: drop-in auth (sessions, OAuth, RBAC) that is self-hostable and priced flat — targeting the pain in a 457-point HN thread where developers describe rolling their own auth or fighting per-MAU pricing of hosted providers</p><div class="meta-row">The Technical Solo Builder · generated 2026-08-06 · <a href="https://news.ycombinator.com/item?id=18767767" target="_blank" rel="noopener">demand signal</a> (457 points, 2018-12-27)</div></header>
+<div class="reader-grid">
+<div class="report-main">
+<h2 id="sec-idea"><span class="sec-n">1</span><svg class="sec-ico" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6M10 21h4"/><path d="M8 13a6 6 0 1 1 8 0c-1 1-1.3 2-1.5 3h-5c-.2-1-.5-2-1.5-3z"/></svg><span>The Idea</span></h2>
+<div class="prose-card"><p class="lede">This product gives solo developers and small software teams a ready-made system for user sign-up, login, social accounts, sessions, and permission levels.</p><p>A developer installs it into an application, connects it to the application&#x27;s own database, chooses the login methods and roles they need, and manages the system on infrastructure they control. It replaces either building authentication from scratch or relying on a hosted provider that charges more as the number of users grows. The business earns revenue through a flat monthly or annual subscription for maintained software, security updates, migration tools, and support rather than a per-user fee.</p></div>
+<h2 id="sec-verdict"><span class="sec-n">2</span><svg class="sec-ico" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 21V4M5 5h10l-2 3 2 3H5"/></svg><span>The Verdict</span></h2>
+<div class="verdict-card"><div class="k">Verdict</div>CONDITIONAL BUILD—reject the generic platform; build only a TypeScript portability-and-LTS wedge, and kill it on <span class="dt">November 30, 2026</span> unless 10 of 30 qualified teams prepay <span class="thr">$299</span>.</div>
+<div class="metric-strip"><div class="stat"><div class="v">457</div><div class="k">HN points</div></div><div class="stat"><div class="v">236</div><div class="k">comments</div></div><div class="stat"><div class="v">4.7 million</div><div class="k">weekly downloads</div><div class="kq">Better Auth</div></div><div class="stat"><div class="v">$49</div><div class="k">flat team plan</div><div class="kq">Stack Auth</div></div><div class="stat"><div class="v">50,000</div><div class="k">free allowances of retained users</div><div class="kq">at Clerk</div></div><div class="stat"><div class="v">1 million</div><div class="k">active users</div><div class="kq">at WorkOS</div></div></div>
+<p>The strongest reason is persistent demand for developer-owned identity. The gravest risk is buyer inversion: solo builders want less operational burden, while self-hosting transfers security maintenance onto them, leaving no paid middle.</p>
+<h2 id="sec-whynow"><span class="sec-n">3</span><svg class="sec-ico" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></svg><span>Why Now</span></h2>
+<div class="prose-card"><p class="lede">The 457-point HN thread dates to <span class="dt">December 27, 2018</span>; it proves persistent pain, not a 2026 opening.</p><p>The opening is cheaper software production creating more small applications while identity remains a specialized security function: the supplied <a href="https://github.com/geekan/MetaGPT" target="_blank" rel="noopener">MetaGPT</a> and <a href="https://github.com/crewAIInc/crewAI" target="_blank" rel="noopener">CrewAI</a> adoption figures show mass interest in agent-assisted building, and <a href="https://vercel.com" target="_blank" rel="noopener">Vercel</a>&#x27;s <span class="dt">July 2026</span> Better Auth acquisition explicitly extends open-source auth into agent identity. More applications create more auth decisions; they do not automatically create willingness to pay.  <a class="cite" href="#ref-1" data-ref="1">[1]</a></p>
+<p>The unlocked buyer is narrow: a 1–5-person TypeScript team with its own Postgres database, operational competence, low revenue per user, and a hard requirement for data ownership or provider portability. At 100,000 retained users Clerk costs about <span class="thr">$1,025</span> per month, yet WorkOS remains free through <span class="thr">1 million</span> active users, while Stack Auth already offers free self-hosting and <span class="thr">$49</span>/<span class="thr">$299</span> flat managed tiers. Stack&#x27;s own guide recommends cloud hosting for most users because self-hosters inherit updates, reliability, and security. Price pain alone therefore fails; the product must sell migration certainty and signed long-term updates.  <a class="cite" href="#ref-2" data-ref="2">[2]</a></p>
+<p>The bottom-up underwriting denominator is Better Auth&#x27;s <span class="thr">4.7 million</span> weekly npm downloads. Assign 20 CI/local installs to one active codebase: 235,000 codebase-equivalents. Assign <span class="thr">10%</span> to commercial teams of five or fewer: 23,500 target projects. Sell 20,000 projects a <span class="thr">$299</span> annual Project LTS plan and 3,500 teams a <span class="thr">$999</span> annual Company LTS plan: a <span class="thr">$9.5 million</span> ARR serviceable ceiling. Five-percent share produces roughly <span class="thr">$474,000</span> ARR—a viable solo business, not protection from feature competition. The window closes when Vercel makes Better Auth the default, Stack Auth matures, or hosted vendors bundle portability and updates into their free tiers.  <a class="cite" href="#ref-3" data-ref="3">[3]</a></p></div>
+<h2 id="sec-projection"><span class="sec-n">4</span><svg class="sec-ico" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17l5-5 4 4 8-8M22 8v4h-4"/></svg><span>The Projection</span></h2>
+<figure class="chart"><svg viewBox="0 0 720 300" width="100%" role="img" aria-label="Target monthly recurring revenue across projection phases" font-family="Inter, -apple-system, Segoe UI, Roboto, sans-serif"><line x1="42" y1="242.0" x2="666" y2="242.0" style="stroke:var(--border)" stroke-width="1"/><text x="674" y="242.0" dominant-baseline="central" font-size="11" style="fill:var(--ink3)">$0</text><line x1="42" y1="134.0" x2="666" y2="134.0" style="stroke:var(--border)" stroke-width="1"/><text x="674" y="134.0" dominant-baseline="central" font-size="11" style="fill:var(--ink3)">$10k</text><line x1="42" y1="26.0" x2="666" y2="26.0" style="stroke:var(--border)" stroke-width="1"/><text x="674" y="26.0" dominant-baseline="central" font-size="11" style="fill:var(--ink3)">$20k</text><path d="M 42.0 242.0 L 250.0 229.0 L 458.0 182.6 L 666.0 107.0 L 666.0 242.0 Z" style="fill:var(--accent)" fill-opacity="0.13"/><path d="M 42.0 242.0 L 250.0 229.0 L 458.0 182.6 L 666.0 107.0" fill="none" style="stroke:var(--accent)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><circle cx="42.0" cy="242.0" r="4" style="fill:var(--surface2);stroke:var(--ink3)" stroke-width="1.5"/><text x="42.0" y="232.0" text-anchor="middle" font-size="10.5" font-weight="600" style="fill:var(--ink3)">pre-rev</text><text x="42.0" y="260.0" text-anchor="middle" font-size="12" font-weight="700" style="fill:var(--ink)">P1</text><text x="42.0" y="276.0" text-anchor="middle" font-size="10.5" style="fill:var(--ink2)">Aug–Nov</text><circle cx="250.0" cy="229.0" r="4.5" style="fill:var(--accent);stroke:var(--surface2)" stroke-width="2"/><text x="250.0" y="218.0" text-anchor="middle" font-size="12" font-weight="800" style="fill:var(--ink)">$1.2k</text><text x="250.0" y="260.0" text-anchor="middle" font-size="12" font-weight="700" style="fill:var(--ink)">P2</text><text x="250.0" y="276.0" text-anchor="middle" font-size="10.5" style="fill:var(--ink2)">Dec–Feb</text><circle cx="458.0" cy="182.6" r="4.5" style="fill:var(--accent);stroke:var(--surface2)" stroke-width="2"/><text x="458.0" y="171.6" text-anchor="middle" font-size="12" font-weight="800" style="fill:var(--ink)">$5.5k</text><text x="458.0" y="260.0" text-anchor="middle" font-size="12" font-weight="700" style="fill:var(--ink)">P3</text><text x="458.0" y="276.0" text-anchor="middle" font-size="10.5" style="fill:var(--ink2)">Mar–Aug</text><circle cx="666.0" cy="107.0" r="4.5" style="fill:var(--accent);stroke:var(--surface2)" stroke-width="2"/><text x="666.0" y="96.0" text-anchor="middle" font-size="12" font-weight="800" style="fill:var(--ink)">$12.5k</text><text x="666.0" y="260.0" text-anchor="middle" font-size="12" font-weight="700" style="fill:var(--ink)">P4</text><text x="666.0" y="276.0" text-anchor="middle" font-size="10.5" style="fill:var(--ink2)">Sep–Feb</text><text x="42" y="292" font-size="11" style="fill:var(--ink3)">Target MRR by phase · midpoint of each phase’s stated range · the report’s own numbers</text></svg><figcaption>Target monthly recurring revenue across the projection phases — the report’s own numbers.</figcaption></figure>
+<div class="phase-stack"><div class="phase-card"><div class="phase-head"><span class="phase-n">P1</span><span class="phase-when">Months 0–3, August–November 2026</span></div><div class="phase-body">Ship Next.js/TypeScript/Postgres only: sessions, OAuth, RBAC, a Clerk/Auth.js/<a href="https://supabase.com" target="_blank" rel="noopener">Supabase</a> migration CLI, signed releases, and a compatibility harness; no dashboard and no hosted control plane. Interview 30 qualified builders, collect 10 annual prepayments, and put 5 apps into production with median integration below 60 minutes. <a href="https://meticulate.ai" target="_blank" rel="noopener">Meticulate</a> reached 100 HN points; project 30–100, but only deposits and 8-of-10 day-60 retention unlock phase two. The builder&#x27;s agents accelerate research and tests; the absent audience suppresses acquisition.  <a class="cite" href="#ref-4" data-ref="4">[4]</a></div></div><div class="phase-card"><div class="phase-head"><span class="phase-n">P2</span><span class="phase-when">Months 4–6, December 2026–February 2027</span><span class="phase-mrr">$1.2k MRR</span></div><div class="phase-body">Add coordinated disclosure, reproducible builds, rollback, and exactly one additional database adapter. Target 25–60 payers, <span class="thr">$600</span>–<span class="thr">$1,800</span> MRR, <span class="thr">75–85%</span> month-three retention, and under 20 support minutes per payer monthly. Stack Auth had 2,000 GitHub stars at launch; for a part-time solo builder, 200 qualified stars plus 25 payers is equivalent proof. The phase must prove customers pay for migration/LTS, not generic auth features.  <a class="cite" href="#ref-5" data-ref="5">[5]</a></div></div><div class="phase-card"><div class="phase-head"><span class="phase-n">P3</span><span class="phase-when">Months 7–12, March–August 2027</span><span class="phase-mrr">$5.5k MRR</span></div><div class="phase-body">Add a second framework only after 20 paying accounts request it. Target 100–250 payers, <span class="thr">$3,000</span>–<span class="thr">$8,000</span> MRR, <span class="thr">65–80%</span> month-six retention, and <span class="thr">40–60%</span> of new installs from search, docs, or referrals. <a href="https://fusionauth.io" target="_blank" rel="noopener">FusionAuth</a>&#x27;s free developer pivot eventually produced 450 paying customers, <span class="thr">13 million</span> community downloads, and <span class="thr">314%</span> ARR growth in 2021; the transferable mechanism is inbound conversion, not its pace. The day job bends this curve downward, so fewer than 100 payers kills expansion.  <a class="cite" href="#ref-6" data-ref="6">[6]</a></div></div><div class="phase-card"><div class="phase-head"><span class="phase-n">P4</span><span class="phase-when">Months 13–18, September 2027–February 2028</span><span class="phase-mrr">$12.5k MRR</span></div><div class="phase-body">Ship provider-portable identity schemas and an LTS update channel, not more login UI. Target 250–600 payers, <span class="thr">$7,000</span>–<span class="thr">$18,000</span> MRR, <span class="thr">55–70%</span> month-twelve retention, <span class="thr">60%</span> organic acquisition, under 8 support hours weekly, and every critical fix inside 72 hours. Better Auth&#x27;s <span class="thr">4.7 million</span> weekly downloads and 850 contributors are an unattainable scale anchor; the reachable proof is <span class="thr">$10,000</span> MRR plus one external security maintainer. Miss either and stop.  <a class="cite" href="#ref-3" data-ref="3">[3]</a></div></div></div>
+<h2 id="sec-comps"><span class="sec-n">5</span><svg class="sec-ico" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 20h18M6 20V9M12 20V4M18 20V12"/></svg><span>The Comparison Set</span></h2>
+<table class="comp-table"><colgroup><col class="c-company"><col class="c-role"><col class="c-mech"><col class="c-breaks"><col class="c-ref"></colgroup><thead><tr><th>Company</th><th>Role</th><th>Mechanism that transfers</th><th>Why it breaks here</th><th>Ref</th></tr></thead><tbody><tr><td class="company" data-label="Company"><a href="https://fusionauth.io" target="_blank" rel="noopener">FusionAuth</a></td><td data-label="Role"><span class="role-pill model">Role model</span></td><td class="mech" data-label="Mechanism">Passport spent two years without traction; after the 2018 free-download, developer-led pivot, FusionAuth reached 450 paying customers and <span class="thr">13 million</span> downloads by 2023, with <span class="thr">314%</span> ARR growth in 2021. The mechanism is free distribution converting into paid operational value.</td><td data-label="Why it breaks">Three employees and profitable CleanSpeak revenue financed years of work; this builder has neither runway nor a support organization.</td><td data-label="Ref"><a class="cite" href="#ref-6" data-ref="6">[6]</a></td></tr><tr><td class="company" data-label="Company"><a href="https://www.better-auth.com" target="_blank" rel="noopener">Better Auth</a></td><td data-label="Role"><span class="role-pill model">Role model</span></td><td class="mech" data-label="Mechanism">It raised <span class="thr">$5 million</span> in <span class="dt">June 2025</span>, then reached <span class="thr">4.7 million</span> weekly downloads and 850 contributors before Vercel acquired it on <span class="dt">July 7, 2026</span>. The mechanism is framework-native, user-owned data plus open-source community distribution.</td><td data-label="Why it breaks">A funded team converted adoption into acquisition; it does not prove a solo flat-price business.</td><td data-label="Ref"><a class="cite" href="#ref-7" data-ref="7">[7]</a></td></tr><tr><td class="company" data-label="Company"><a href="https://en.wikipedia.org/wiki/Stormpath" target="_blank" rel="noopener">Stormpath</a></td><td data-label="Role"><span class="role-pill caution">Caution</span></td><td class="mech" data-label="Mechanism">It raised just under <span class="thr">$25 million</span>, had 45 employees and more than 2,500 customers/developer users, yet Okta hired 35 employees and the API/SDK shut five months after the <span class="dt">March 2017</span> deal, shortly after Okta launched a competing product. The mechanism is platform bundling erasing an independent auth vendor. Self-hosting reduces shutdown risk, but not loss of distribution.</td><td data-label="Why it breaks"><span class="na">—</span></td><td data-label="Ref"><a class="cite" href="#ref-8" data-ref="8">[8]</a></td></tr><tr><td class="company" data-label="Company"><a href="https://lucia-auth.com" target="_blank" rel="noopener">Lucia</a></td><td data-label="Role"><span class="role-pill caution">Caution</span></td><td class="mech" data-label="Mechanism">Its maintainer announced deprecation in <span class="dt">October 2024</span> and deprecated the package in <span class="dt">March 2025</span> because database adapters imposed a “significant complexity tax” and the abstraction delivered less value than implementing sessions directly. The mechanism is framework-and-adapter combinatorics overwhelming a small maintainer. Better Auth&#x27;s <span class="dt">June 2026</span> advisory cycle across core and plugins proves that security work persists even at scale. A part-time solo operator makes the resemblance stronger, not weaker.</td><td data-label="Why it breaks"><span class="na">—</span></td><td data-label="Ref"><a class="cite" href="#ref-9" data-ref="9">[9]</a></td></tr></tbody></table>
+<p>Clerk and WorkOS can respond on entry price—and already have. The incentive reason they cannot match unlimited hosted usage at one flat price is that doing so cannibalizes the overages, SSO connections, and support that monetize scale. They can still subsidize the first 50,000–<span class="thr">1 million</span> users. The defensible wedge is portability and trusted updates, not cheaper auth.  <a class="cite" href="#ref-10" data-ref="10">[10]</a></p>
+<h2 id="sec-grades"><span class="sec-n">6</span><svg class="sec-ico" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.6 5.6 6 .6-4.5 4 1.4 6-5.5-3.4-5.5 3.4 1.4-6-4.5-4 6-.6z"/></svg><span>The Scout&#x27;s Grades</span></h2>
+<figure class="chart"><svg viewBox="0 0 720 232" width="100%" role="img" aria-label="Scout grades by axis on an A to F scale" font-family="Inter, -apple-system, Segoe UI, Roboto, sans-serif"><line x1="632.8" y1="24.0" x2="632.8" y2="220.0" style="stroke:var(--border)" stroke-width="1"/><text x="632.8" y="18.0" text-anchor="middle" font-size="11" font-weight="700" style="fill:var(--ink3)">A</text><line x1="542.3" y1="24.0" x2="542.3" y2="220.0" style="stroke:var(--border)" stroke-width="1"/><text x="542.3" y="18.0" text-anchor="middle" font-size="11" font-weight="700" style="fill:var(--ink3)">B</text><line x1="451.7" y1="24.0" x2="451.7" y2="220.0" style="stroke:var(--border)" stroke-width="1"/><text x="451.7" y="18.0" text-anchor="middle" font-size="11" font-weight="700" style="fill:var(--ink3)">C</text><line x1="361.1" y1="24.0" x2="361.1" y2="220.0" style="stroke:var(--border)" stroke-width="1"/><text x="361.1" y="18.0" text-anchor="middle" font-size="11" font-weight="700" style="fill:var(--ink3)">D</text><line x1="245.9" y1="24.0" x2="245.9" y2="220.0" style="stroke:var(--border)" stroke-width="1"/><text x="245.9" y="18.0" text-anchor="middle" font-size="11" font-weight="700" style="fill:var(--ink3)">F</text><text x="168" y="57.0" text-anchor="end" dominant-baseline="central" font-size="14" font-weight="600" style="fill:var(--ink)">Market Timing</text><rect x="180" y="50.0" width="494" height="14" rx="4" style="fill:var(--surface2)"/><rect x="180" y="50.0" width="271.7" height="14" rx="4" style="fill:var(--warn)"/><text x="461.7" y="57.0" dominant-baseline="central" font-size="14" font-weight="800" style="fill:var(--warn)">C</text><text x="168" y="103.0" text-anchor="end" dominant-baseline="central" font-size="14" font-weight="600" style="fill:var(--ink)">Builder-Idea Fit</text><rect x="180" y="96.0" width="494" height="14" rx="4" style="fill:var(--surface2)"/><rect x="180" y="96.0" width="271.7" height="14" rx="4" style="fill:var(--warn)"/><text x="461.7" y="103.0" dominant-baseline="central" font-size="14" font-weight="800" style="fill:var(--warn)">C</text><text x="168" y="149.0" text-anchor="end" dominant-baseline="central" font-size="14" font-weight="600" style="fill:var(--ink)">Moat</text><rect x="180" y="142.0" width="494" height="14" rx="4" style="fill:var(--surface2)"/><rect x="180" y="142.0" width="181.1" height="14" rx="4" style="fill:var(--bad)"/><text x="371.1" y="149.0" dominant-baseline="central" font-size="14" font-weight="800" style="fill:var(--bad)">D</text><text x="168" y="195.0" text-anchor="end" dominant-baseline="central" font-size="14" font-weight="600" style="fill:var(--ink)">Distribution Risk</text><rect x="180" y="188.0" width="494" height="14" rx="4" style="fill:var(--surface2)"/><rect x="180" y="188.0" width="65.9" height="14" rx="4" style="fill:var(--bad)"/><text x="255.9" y="195.0" dominant-baseline="central" font-size="14" font-weight="800" style="fill:var(--bad)">F</text></svg><figcaption>Grades across the four scouting axes — bar length tracks the letter grade on the A–F scale marked above.</figcaption></figure>
+<p>Market Timing — C. Pain is persistent; the generic window is closing. MOVER: up to B with 10-of-30 prepayments by <span class="dt">November 30, 2026</span>; down to D if three prospects cite Stack Auth, Better Auth, Clerk, or WorkOS as sufficient. Watch <a href="https://stripe.com" target="_blank" rel="noopener">Stripe</a> deposits, interview notes, and vendor changelogs.</p>
+<p>Builder-Idea Fit — C. The builder can engineer tests and infrastructure, but has no demonstrated record owning identity incidents. MOVER: up to B after five production migrations and recruiting an external security maintainer by <span class="dt">December 31, 2026</span>; down to D on one critical issue unresolved beyond 72 hours. Watch the incident log and security advisories.</p>
+<p>Moat — D. Sessions, OAuth, RBAC, self-hosting, and flat pricing already exist together. MOVER: up to C if the migration/compatibility corpus drives at least <span class="thr">50%</span> of installs and attracts 10 external adapter contributions; down to F if Better Auth reproduces the wedge within 90 days. Watch package telemetry and competing releases.  <a class="cite" href="#ref-5" data-ref="5">[5]</a></p>
+<p>Distribution Risk — F. No audience plus a trust-sensitive category is the worst starting combination. MOVER: up to D when <span class="thr">40%</span> of new installs are organic and qualified inbound reaches 10 per week by <span class="dt">February 28, 2027</span>; remains F if paid acquisition exceeds first-year gross profit. Watch referrers, GitHub conversion, and Stripe cohorts.</p>
+<h2 id="sec-builder-idea-fit"><span class="sec-n">7</span><svg class="sec-ico" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r="1"/></svg><span>Builder-Idea Fit</span></h2>
+<div class="prose-card"><p class="lede">There is no epistemic edge yet.</p><p>The gap came from corpus mining and HN, not repeated ownership of auth migrations, audits, or incidents. The supplied validation corpus—11 high-scoring HN stories, <a href="https://github.com/MaxKmet/idea-validation-agents" target="_blank" rel="noopener">MaxKmet</a>/idea-validation-agents, checkmvp, Loot Drop, and <a href="https://www.exploreyc.com" target="_blank" rel="noopener">ExploreYC</a>—improves discovery; it is not lived identity knowledge. <a href="https://github.com/assafelovic/gpt-researcher" target="_blank" rel="noopener">GPT Researcher</a>, MetaGPT, and CrewAI show that research and orchestration are commodity infrastructure. Forcing those validation and agent products into auth-economics anchors would be a category error; they measure this builder&#x27;s execution leverage, not product-market fit.</p>
+<p>What this builder knows better than the median entrant is how to construct adversarial evaluations, reproducible infrastructure, and agent-assisted compatibility testing. That bends build speed, not trust: Meticulate&#x27;s research launch earned 100 HN points, the one-person-company agent post earned only 16 points despite 35 comments, and a separate Show HN business simulation reported humans beating GPT-5 agents 9.8×. The missing role is a senior identity/security engineer who has owned production incidents and carries developer-community credibility. Without that person, this builder is not qualified to promise authentication.  <a class="cite" href="#ref-4" data-ref="4">[4]</a></p></div>
+<h2 id="sec-kills"><span class="sec-n">8</span><svg class="sec-ico" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l9 16H3z"/><path d="M12 10v4M12 17h.01"/></svg><span>Kill Conditions</span></h2>
+<div class="kill-card"><div class="kill-title">Willingness-to-pay kill</div><div class="kill-body">fewer than 10 of 30 qualified teams prepay by <span class="dt">November 30, 2026</span>. Mechanism: FusionAuth&#x27;s Passport spent two years without traction, while today&#x27;s substitutes are free or cheaper. Action: abandon the auth platform; preserve only the migration/compatibility scanner if customers prepay for that module.  <a class="cite" href="#ref-6" data-ref="6">[6]</a></div></div>
+<div class="kill-card"><div class="kill-title">Maintenance kill</div><div class="kill-body">more than 8 support hours weekly for four consecutive weeks, or any critical vulnerability unresolved after 72 hours, by <span class="dt">February 28, 2027</span>. Mechanism: Lucia&#x27;s adapter burden made the package not worth maintaining. Action: freeze support to one runtime and one database, recruit a paid co-maintainer, and shut the subscription if load remains above 4 hours weekly after 60 days.  <a class="cite" href="#ref-9" data-ref="9">[9]</a></div></div>
+<div class="kill-card"><div class="kill-title">Platform kill</div><div class="kill-body">by <span class="dt">May 31, 2027</span>, either three of the last ten lost deals choose a bundled incumbent or organic acquisition remains below <span class="thr">40%</span>. Mechanism: Okta&#x27;s competing product preceded Stormpath&#x27;s acquihire and five-month shutdown. Action: stop the feature race and become provider-neutral migration, regression-testing, and portability infrastructure; do not add another framework.  <a class="cite" href="#ref-8" data-ref="8">[8]</a></div></div>
+<div class="kill-card"><div class="kill-title">Recurrence kill</div><div class="kill-body">by <span class="dt">August 31, 2027</span>, fewer than 100 payers, month-three paid retention below <span class="thr">75%</span>, or less than <span class="thr">30%</span> of customers consume an update in a quarter. Mechanism: Lucia concluded its abstraction added less value than copyable session code. Action: kill the subscription, publish a migration path, and do not disguise a non-recurring product as consulting.  <a class="cite" href="#ref-9" data-ref="9">[9]</a></div></div>
+<h2 id="sec-discussion"><span class="sec-n">9</span><span>The Discussion</span></h2>
+<p class="disc-note">What people actually said in the demand-signal thread and around it. Collected 2026-08-07: top 6 Hacker News comments by points — a sample of the discussion, not a complete or representative survey.</p>
+<div class="disc-grid"><div class="disc-card"><div class="disc-head"><span class="disc-platform"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h16v16H4z"/><path d="M8 8l4 5 4-5M12 13v4"/></svg>Hacker News</span><span class="disc-meta">reilly3000 · 0 replies · 2018-12-27</span><span class="disc-verify ok" title="collected via Algolia API">✓ verified</span><a href="https://news.ycombinator.com/item?id=18767879" target="_blank" rel="noopener" class="disc-src">source ↗</a></div><blockquote class="disc-quote">Okta.</blockquote></div><div class="disc-card"><div class="disc-head"><span class="disc-platform"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h16v16H4z"/><path d="M8 8l4 5 4-5M12 13v4"/></svg>Hacker News</span><span class="disc-meta">arkadiyt · 10 replies · 2018-12-27</span><span class="disc-verify ok" title="collected via Algolia API">✓ verified</span><a href="https://news.ycombinator.com/item?id=18767912" target="_blank" rel="noopener" class="disc-src">source ↗</a></div><blockquote class="disc-quote">Hard to say without more concrete details, but if I had to reply in broad strokes:
+- For web, user/pass login exchanged for plain session cookies. Should be marked httpOnly/Secure, and bonus points for SameSite and __Host prefix [1]
+- For web, deploy a preloaded Strict-Transport-Security header [2]
+- For api clients, use a bearer token. Enforce TLS (either don&#x27;t listen on port 80, or if someone makes a request over …</blockquote></div><div class="disc-card"><div class="disc-head"><span class="disc-platform"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h16v16H4z"/><path d="M8 8l4 5 4-5M12 13v4"/></svg>Hacker News</span><span class="disc-meta">throwawaypls · 0 replies · 2018-12-27</span><span class="disc-verify ok" title="collected via Algolia API">✓ verified</span><a href="https://news.ycombinator.com/item?id=18767914" target="_blank" rel="noopener" class="disc-src">source ↗</a></div><blockquote class="disc-quote">Devise, if you’re building a Rails app.</blockquote></div><div class="disc-card"><div class="disc-head"><span class="disc-platform"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h16v16H4z"/><path d="M8 8l4 5 4-5M12 13v4"/></svg>Hacker News</span><span class="disc-meta">blhack · 3 replies · 2018-12-27</span><span class="disc-verify ok" title="collected via Algolia API">✓ verified</span><a href="https://news.ycombinator.com/item?id=18767921" target="_blank" rel="noopener" class="disc-src">source ↗</a></div><blockquote class="disc-quote">Roll my own.  Passwords are stored as bcrypt hashes.  Just use plain old cookies to store session IDs.</blockquote></div><div class="disc-card"><div class="disc-head"><span class="disc-platform"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h16v16H4z"/><path d="M8 8l4 5 4-5M12 13v4"/></svg>Hacker News</span><span class="disc-meta">closeparen · 2 replies · 2018-12-27</span><span class="disc-verify ok" title="collected via Algolia API">✓ verified</span><a href="https://news.ycombinator.com/item?id=18767923" target="_blank" rel="noopener" class="disc-src">source ↗</a></div><blockquote class="disc-quote">Healthcare is a dangerous sector for a security novice. Please make sure you are familiar with HIPAA [0], including your obligations when handling health information and the nature of possible sanctions. Handling health data at all is risky. Sharing it with partners is something you probably shouldn&#x27;t even consider before you can afford a serious legal team.
+OpenID is a mechanism for one website to assert a user&#x27;s …</blockquote></div><div class="disc-card"><div class="disc-head"><span class="disc-platform"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h16v16H4z"/><path d="M8 8l4 5 4-5M12 13v4"/></svg>Hacker News</span><span class="disc-meta">aeleos · 2 replies · 2018-12-27</span><span class="disc-verify ok" title="collected via Algolia API">✓ verified</span><a href="https://news.ycombinator.com/item?id=18767930" target="_blank" rel="noopener" class="disc-src">source ↗</a></div><blockquote class="disc-quote">I was in a similar position, we started using Okta and eventually migrated to AWS Cognito. Rolling your own auth is a recipe for disaster unless you know what you are doing and really need to. Also, be prepared to be fairly locked in once you choose an auth provider, especially if you choose one that is fairly integrated into your ecosystem.</blockquote></div></div>
+<h2 id="sec-references">References</h2>
+<ol class="refs"><li id="ref-1"><a href="https://news.ycombinator.com/item?id=18767767" target="_blank" rel="noopener">Hacker News</a> <span class="ref-url">https://news.ycombinator.com/item?id=18767767</span></li><li id="ref-2"><a href="https://clerk.com/articles/clerk-pricing-explained" target="_blank" rel="noopener">Clerk</a> <span class="ref-url">https://clerk.com/articles/clerk-pricing-explained</span></li><li id="ref-3"><a href="https://vercel.com/blog/vercel-acquires-better-auth" target="_blank" rel="noopener">Vercel</a> <span class="ref-url">https://vercel.com/blog/vercel-acquires-better-auth</span></li><li id="ref-4"><a href="https://news.ycombinator.com/item?id=39706253" target="_blank" rel="noopener">Hacker News</a> <span class="ref-url">https://news.ycombinator.com/item?id=39706253</span></li><li id="ref-5"><a href="https://www.linkedin.com/posts/y-combinator_stack-auth-yc-s24-is-the-open-source-auth0-activity-7230257038931468289-stE6" target="_blank" rel="noopener">LinkedIn</a> <span class="ref-url">https://www.linkedin.com/posts/y-combinator_stack-auth-yc-s24-is-the-open-source-auth0-activity-7230257038931468289-stE6</span></li><li id="ref-6"><a href="https://fusionauth.io/blog/fusionauth-vc-free" target="_blank" rel="noopener">FusionAuth</a> <span class="ref-url">https://fusionauth.io/blog/fusionauth-vc-free</span></li><li id="ref-7"><a href="https://better-auth.com/blog/seed-round" target="_blank" rel="noopener">Better Auth</a> <span class="ref-url">https://better-auth.com/blog/seed-round</span></li><li id="ref-8"><a href="https://techcrunch.com/2017/03/06/okta-stormpath/" target="_blank" rel="noopener">TechCrunch</a> <span class="ref-url">https://techcrunch.com/2017/03/06/okta-stormpath/</span></li><li id="ref-9"><a href="https://github.com/lucia-auth/lucia/discussions/1707" target="_blank" rel="noopener">GitHub</a> <span class="ref-url">https://github.com/lucia-auth/lucia/discussions/1707</span></li><li id="ref-10"><a href="https://clerk.com/pricing" target="_blank" rel="noopener">Clerk</a> <span class="ref-url">https://clerk.com/pricing</span></li></ol>
+<h2 id="sec-tools">Tools referenced</h2>
+<p class="tools-note">Some links below are affiliate links, disclosed inline. They never change what a report recommends.</p>
+<ul>
+<li><strong>Product analytics</strong> <em>(reference link coming)</em> — category <em>analytics</em>, mentioned near “cohort…”</li>
+<li><strong>App hosting</strong> <em>(reference link coming)</em> — category <em>hosting</em>, mentioned near “hosting…”</li>
+</ul>
+<p><em>No live reference programs yet — these note which service categories the report touches.</em></p>
+
+</div>
+<nav class="toc"><div class="toc-title">On this page</div><a href="#sec-idea">The Idea</a><a href="#sec-verdict">The Verdict</a><a href="#sec-whynow">Why Now</a><a href="#sec-projection">The Projection</a><a href="#sec-comps">The Comparison Set</a><a href="#sec-grades">The Scout&#x27;s Grades</a><a href="#sec-builder-idea-fit">Builder-Idea Fit</a><a href="#sec-kills">Kill Conditions</a><a href="#sec-discussion">The Discussion</a><a href="#sec-references">References</a><a href="#sec-tools">Tools referenced</a></nav>
+</div>
+</article></div>
+<footer>Reports are generated by an automated research pipeline and validated against a section spec before publishing. Reference and affiliate links are always disclosed inline; they never change what a report recommends.</footer>
+<script>
+(function(){
+  var btn=document.querySelector('.theme-toggle');if(!btn)return;
+  var root=document.documentElement;
+  function sync(){
+    var light=root.getAttribute('data-theme')==='light';
+    btn.setAttribute('aria-pressed',String(light));
+    btn.querySelector('.theme-label').textContent=light?'Dark':'Light';
+  }
+  btn.addEventListener('click',function(){
+    var light=root.getAttribute('data-theme')==='light';
+    if(light)root.removeAttribute('data-theme');
+    else root.setAttribute('data-theme','light');
+    try{localStorage.setItem('scout-theme',light?'dark':'light');}catch(e){}
+    sync();
+  });
+  sync();
+})();
+</script>
+<script>
+// Progressive enhancement only: the page content is fully server-rendered.
+// This just adds a smooth-scroll + brief highlight when a [n] citation is
+// clicked (and works identically for every embedded report).
+document.querySelectorAll('a.cite').forEach(function(a){
+  a.addEventListener('click',function(ev){
+    var t=document.getElementById('ref-'+a.dataset.ref);
+    if(!t)return;
+    ev.preventDefault();
+    t.scrollIntoView({behavior:'smooth',block:'center'});
+    t.classList.remove('ref-hit');void t.offsetWidth;
+    t.classList.add('ref-hit');
+    setTimeout(function(){t.classList.remove('ref-hit');},1600);
+  });
+});
+</script>
+</body>
+</html>

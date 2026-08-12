@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Free Idea Validation Catalog — Scout Reports</title>
+<script>
+(function(){try{
+  var t=localStorage.getItem('scout-theme');
+  if(!t&&window.matchMedia&&matchMedia('(prefers-color-scheme: light)').matches)t='light';
+  if(t==='light')document.documentElement.setAttribute('data-theme','light');
+}catch(e){}})();
+</script>
+<style>
+/* Two validated theme palettes behind one token set. Dark is the default
+   (works with JS disabled); html[data-theme=light] swaps every token, and the
+   baked chart SVGs follow because their colors ride the same tokens. The
+   -wash/-ring tokens replace hardcoded rgba() tints so translucent accents
+   also restyle per theme. Light values are darker steps of the same hues so
+   text/status colors keep contrast on white (violet-600/emerald-600/amber-700/
+   red-600 family). */
+:root{--bg:#0a0a0b;--surface:#131316;--surface2:#1a1a1f;--ink:#f4f4f5;
+--ink2:#a1a1aa;--ink3:#71717a;--accent:#a78bfa;--accent2:#8b5cf6;
+--good:#34d399;--warn:#fbbf24;--bad:#f87171;--border:#27272a;
+--accent-wash:rgba(167,139,250,.14);--link-line:rgba(167,139,250,.4);
+--ring:rgba(167,139,250,.35);--good-wash:rgba(52,211,153,.15);
+--warn-wash:rgba(251,191,36,.15);--bad-wash:rgba(248,113,113,.12);
+--btn-border:var(--border);--radius:12px;}
+html[data-theme=light]{--bg:#fafafa;--surface:#ffffff;--surface2:#f4f4f5;
+--ink:#18181b;--ink2:#52525b;--ink3:#71717a;--accent:#7c3aed;
+--accent2:#6d28d9;--good:#047857;--warn:#b45309;--bad:#dc2626;
+--border:#e4e4e7;
+--accent-wash:rgba(124,58,237,.10);--link-line:rgba(124,58,237,.45);
+--ring:rgba(124,58,237,.28);--good-wash:rgba(4,120,87,.12);
+--warn-wash:rgba(180,83,9,.12);--bad-wash:rgba(220,38,38,.10);
+/* the light border token (#e4e4e7) is too faint for a CONTROL's resting
+   border on white — the toggle needs the same always-visible resting
+   affordance the round-5 ↗ fix established. One step darker for buttons. */
+--btn-border:#d4d4d8;}
+*{box-sizing:border-box;}html{scroll-behavior:smooth;}
+body{margin:0;background:var(--bg);color:var(--ink);
+font:16px/1.65 "Inter",-apple-system,"Segoe UI",Roboto,sans-serif;}
+a{color:var(--accent);text-decoration:none;}a:hover{text-decoration:underline;}
+.topbar{display:flex;justify-content:space-between;align-items:center;
+max-width:1200px;margin:0 auto;padding:18px 24px;font-size:.85rem;color:var(--ink3);}
+.topbar .brand{color:var(--ink);font-weight:700;font-size:1rem;}
+.topbar-right{display:flex;align-items:center;gap:14px;}
+@media(max-width:600px){.tagline-mini{display:none;}}
+.theme-toggle{display:inline-flex;align-items:center;gap:6px;cursor:pointer;
+background:var(--surface);border:1px solid var(--btn-border);color:var(--ink2);
+font:inherit;font-size:.78rem;font-weight:600;padding:5px 12px;
+border-radius:999px;transition:border-color .15s,color .15s;}
+.theme-toggle:hover{border-color:var(--accent);color:var(--ink);}
+/* show the icon of the theme the button SWITCHES TO */
+.theme-toggle .ico-moon{display:none;}
+html[data-theme=light] .theme-toggle .ico-sun{display:none;}
+html[data-theme=light] .theme-toggle .ico-moon{display:inline;}
+.wrap{max-width:1200px;margin:0 auto;padding:12px 24px 100px;}
+.pill{display:inline-block;border:1px solid var(--border);background:var(--surface);
+color:var(--ink2);font-size:.75rem;font-weight:600;padding:3px 12px;
+border-radius:999px;margin-right:8px;}
+.pill.free{border-color:var(--good);color:var(--good);}
+.tag-chip{display:inline-block;background:var(--accent-wash);color:var(--accent);
+font-size:.72rem;font-weight:600;padding:3px 10px;border-radius:999px;
+margin-right:6px;}
+.reader-grid{display:grid;grid-template-columns:minmax(0,1fr) 240px;gap:36px;
+align-items:start;}
+@media(max-width:900px){.reader-grid{grid-template-columns:1fr;}.toc{display:none;}}
+.report-main{background:var(--surface);border:1px solid var(--border);
+border-radius:var(--radius);padding:34px 40px;min-width:0;}
+@media(max-width:600px){.report-main{padding:20px 16px;}
+.wrap{padding:12px 12px 80px;}}
+.toc{position:sticky;top:24px;font-size:.83rem;}
+.toc .toc-title{color:var(--ink3);text-transform:uppercase;letter-spacing:.08em;
+font-size:.7rem;font-weight:700;margin-bottom:10px;}
+.toc a{display:block;color:var(--ink2);padding:4px 0;border-left:2px solid var(--border);
+padding-left:12px;}
+.toc a:hover{color:var(--ink);text-decoration:none;border-left-color:var(--accent);}
+.crumb{margin-bottom:12px;font-size:.85rem;}
+.rep-head h1{font-size:clamp(1.5rem,4vw,2.1rem);margin:10px 0 6px;
+letter-spacing:-.025em;line-height:1.2;overflow-wrap:anywhere;}
+.rep-head .dek{color:var(--ink2);font-size:1rem;line-height:1.55;margin:0 0 12px;
+max-width:760px;overflow-wrap:anywhere;}
+.rep-head .meta-row{color:var(--ink3);font-size:.82rem;padding-bottom:18px;
+border-bottom:1px solid var(--border);margin-bottom:8px;}
+h2{font-size:1.4rem;font-weight:800;margin:34px 0 12px;padding-top:18px;
+border-top:1px solid var(--border);letter-spacing:-.015em;
+display:flex;align-items:baseline;gap:10px;}
+h2 .sec-n{display:inline-flex;align-items:center;justify-content:center;
+min-width:26px;height:26px;padding:0 6px;border-radius:7px;
+background:var(--surface2);border:1px solid var(--border);color:var(--accent);
+font-size:.85rem;font-weight:800;flex:none;align-self:center;}
+h2 .sec-ico{color:var(--accent);flex:none;align-self:center;opacity:.9;}
+.report-main h2:first-of-type{border-top:none;padding-top:4px;}
+p{margin:10px 0;color:var(--ink);}ul,ol{padding-left:24px;margin:10px 0;}
+li{margin:6px 0;}strong{color:var(--ink);}em{color:var(--ink2);}
+code{background:var(--surface2);border-radius:4px;padding:1px 6px;font-size:.85em;}
+a:not(.cite){text-decoration:underline;text-decoration-color:var(--link-line);
+text-underline-offset:2px;text-decoration-thickness:1px;}
+a:not(.cite):hover{text-decoration-color:var(--accent);}
+a.cite{color:var(--accent);font-weight:700;font-size:.78em;vertical-align:super;
+text-decoration:none;padding:0 1px;}
+a.cite:hover{text-decoration:underline;}
+li.ref-hit{background:var(--accent-wash);border-radius:6px;transition:background 1.2s;}
+.dt{color:var(--accent);font-weight:600;white-space:nowrap;}
+.thr{color:var(--ink);font-weight:700;}
+.prose-card{background:var(--surface2);border:1px solid var(--border);
+border-radius:10px;padding:4px 18px 10px;margin:12px 0;}
+.prose-card .lede{color:var(--ink);font-weight:600;font-size:1.02rem;
+line-height:1.6;margin:12px 0 8px;}
+.verdict-card{background:var(--surface2);border:1px solid var(--accent2);
+border-radius:10px;padding:14px 18px;margin:14px 0;font-weight:600;}
+.verdict-card .k{color:var(--accent);font-size:.7rem;text-transform:uppercase;
+letter-spacing:.06em;font-weight:800;margin-bottom:6px;}
+.metric-strip{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));
+gap:10px;margin:16px 0 6px;}
+.metric-strip .stat{background:var(--surface2);border:1px solid var(--border);
+border-radius:10px;padding:12px 14px;}
+.metric-strip .stat .v{font-size:1.15rem;font-weight:800;letter-spacing:-.01em;}
+.metric-strip .stat .k{color:var(--ink2);font-size:.72rem;margin-top:3px;}
+.metric-strip .stat .kq{color:var(--ink3);font-size:.68rem;margin-top:1px;}
+.chart{margin:16px 0 8px;padding:0;background:var(--surface2);
+border:1px solid var(--border);border-radius:10px;padding:16px 18px 10px;}
+.chart figcaption{color:var(--ink3);font-size:.75rem;margin-top:8px;}
+/* keep chart text legible on phones: rather than let the 720-wide SVG scale
+   its labels down to ~4px, give the figure a min-width and scroll horizontally
+   below that so the type never drops under a readable floor. */
+.chart svg{min-width:440px;}
+.chart{overflow-x:auto;}
+.comp-table{width:100%;border-collapse:collapse;margin:14px 0;font-size:.9rem;
+table-layout:fixed;}
+/* fixed layout + explicit column weights: the two prose columns (mechanism /
+   why-it-breaks) carry the substance and get the width; a long compound
+   company name ("Hacker News/Y Combinator moderation") WRAPS instead of
+   claiming half the table and starving the prose into one-word lines. */
+.comp-table col.c-company{width:17%;}
+.comp-table col.c-role{width:11%;}
+.comp-table col.c-mech{width:34%;}
+.comp-table col.c-breaks{width:33%;}
+.comp-table col.c-ref{width:5%;}
+.comp-table th{text-align:left;color:var(--ink3);font-size:.7rem;
+text-transform:uppercase;letter-spacing:.06em;font-weight:700;padding:8px 12px;
+border-bottom:1px solid var(--border);}
+.comp-table td{padding:11px 12px;border-bottom:1px solid var(--border);
+vertical-align:top;color:var(--ink2);overflow-wrap:break-word;}
+.comp-table td.company{color:var(--ink);font-weight:700;}
+.comp-table td.mech{color:var(--ink);}
+.role-pill{display:inline-block;font-size:.7rem;font-weight:700;padding:2px 9px;
+border-radius:999px;white-space:nowrap;}
+.role-pill.model{background:var(--good-wash);color:var(--good);}
+.role-pill.caution{background:var(--warn-wash);color:var(--warn);}
+/* v3 five-role taxonomy: positive-reference roles ride the good wash,
+   substitute is neutral-accent, pitfall rides the bad wash — the word is
+   always on the pill, color never the sole carrier */
+.role-pill.core,.role-pill.benchmark,.role-pill.rising{
+background:var(--good-wash);color:var(--good);}
+.role-pill.substitute{background:var(--accent-wash);color:var(--accent);}
+.role-pill.pitfall{background:var(--bad-wash);color:var(--bad);}
+.role-pill.reference{background:var(--surface2);color:var(--ink2);
+border:1px solid var(--border);}
+/* v3 layered comp table: five analysis columns; company column narrow */
+.comp-v3 col.c3-company{width:16%;}
+.comp-v3 col.c3-why{width:19%;}
+.comp-v3 col.c3-what{width:25%;}
+.comp-v3 col.c3-outcome{width:21%;}
+.comp-v3 col.c3-buyers{width:19%;}
+.comp-v3 td{font-size:.85rem;}
+.comp-v3 td.company{white-space:normal;}
+.comp-v3 td.company .role-pill{margin-top:6px;}
+.comp-purpose{color:var(--ink3);font-size:.68rem;margin-top:4px;
+text-transform:uppercase;letter-spacing:.04em;}
+.comp-absent{color:var(--ink2);font-size:.85rem;margin:8px 0;}
+.comp-absent .role-pill{margin-right:6px;}
+.comp-table td .na{color:var(--ink3);}
+.comp-table td .cond{color:var(--good);font-weight:700;font-size:.7rem;
+text-transform:uppercase;letter-spacing:.04em;margin-right:4px;}
+@media(max-width:680px){
+.comp-table,.comp-table tbody,.comp-table tr,.comp-table td{display:block;width:100%;}
+.comp-table thead{display:none;}
+.comp-table tr{background:var(--surface2);border:1px solid var(--border);
+border-radius:10px;margin:10px 0;padding:6px 4px;}
+.comp-table td{border:none;padding:6px 14px;}
+.comp-table td::before{content:attr(data-label);display:block;color:var(--ink3);
+font-size:.66rem;text-transform:uppercase;letter-spacing:.06em;font-weight:700;
+margin-bottom:2px;}
+.comp-table td.company{white-space:normal;}}
+.phase-stack{display:flex;flex-direction:column;gap:10px;margin:14px 0;}
+.phase-card{background:var(--surface2);border:1px solid var(--border);
+border-radius:10px;padding:12px 16px;border-left:3px solid var(--accent2);}
+.phase-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:4px;}
+.phase-n{background:var(--accent2);color:#fff;font-size:.7rem;font-weight:800;
+border-radius:6px;padding:1px 8px;}
+.phase-when{color:var(--ink);font-weight:700;font-size:.9rem;}
+.phase-mrr{margin-left:auto;color:var(--accent);font-weight:800;font-size:.85rem;}
+.phase-body{color:var(--ink2);font-size:.9rem;}
+.kill-card{background:var(--surface2);border-left:3px solid var(--bad);
+border-radius:0 10px 10px 0;padding:10px 16px;margin:10px 0;}
+.kill-title{color:var(--ink);font-weight:800;font-size:.9rem;margin-bottom:3px;}
+.kill-body{color:var(--ink2);font-size:.9rem;}
+.disc-note{color:var(--ink3);font-size:.8rem;font-style:italic;margin:6px 0 12px;}
+.disc-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));
+gap:12px;margin:10px 0;}
+.disc-card{background:var(--surface2);border:1px solid var(--border);
+border-radius:10px;padding:12px 16px;}
+.disc-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap;
+margin-bottom:6px;font-size:.75rem;}
+.disc-platform{display:inline-flex;align-items:center;gap:5px;
+color:var(--accent);font-weight:700;}
+.disc-meta{color:var(--ink3);}
+.labeled-claim{margin:10px 0;}
+.claim-label{display:inline-block;font-size:.7rem;font-weight:800;
+letter-spacing:.06em;text-transform:uppercase;color:var(--accent);
+background:var(--accent-wash);border-radius:6px;padding:1px 8px;
+margin-right:6px;vertical-align:1px;}
+.disc-verify{font-size:.68rem;font-weight:700;padding:1px 7px;
+border-radius:999px;border:1px solid var(--border);white-space:nowrap;}
+.disc-verify.ok{color:var(--good);}
+.disc-verify.bad{color:var(--bad);}
+.disc-verify.na{color:var(--ink3);font-weight:400;}
+.disc-src{margin-left:auto;font-size:.72rem;}
+.disc-quote{margin:0;color:var(--ink2);font-size:.88rem;line-height:1.55;
+border-left:2px solid var(--border);padding-left:12px;}
+.refs{font-size:.86rem;color:var(--ink2);}
+.refs li{margin:8px 0;}
+.ref-url{display:block;color:var(--ink3);font-size:.76rem;word-break:break-all;}
+.tools-note{color:var(--ink3);font-size:.8rem;font-style:italic;}
+footer{max-width:1200px;margin:40px auto 0;padding:0 24px;color:var(--ink3);
+font-size:.78rem;}
+</style>
+</head>
+<body>
+<div class="topbar"><span class="brand">Scout Reports</span><span class="topbar-right"><span class="tagline-mini">free idea-validation catalog</span><button class="theme-toggle" type="button" aria-label="Switch between dark and light theme" aria-pressed="false"><svg class="ico-sun" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg><svg class="ico-moon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg><span class="theme-label">Light</span></button></span></div>
+<div class="wrap"><style>
+.hero h1{font-size:2rem;margin:8px 0 4px;letter-spacing:-.02em;}
+.hero .tagline{color:var(--ink2);margin:0 0 14px;max-width:720px;}
+.stats{display:flex;gap:14px;margin:24px 0 8px;flex-wrap:wrap;}
+.tile{background:var(--surface);border:1px solid var(--border);
+border-radius:var(--radius);padding:14px 22px;min-width:150px;}
+.tile .n{font-size:1.6rem;font-weight:800;}
+.tile .l{color:var(--ink3);font-size:.78rem;}
+.cards{margin-top:14px;}
+/* a.card outranks the shell's a:not(.cite) underline rule (this stylesheet
+   loads after it): a whole-card link must not underline its every line */
+a.card{text-decoration:none;}
+.card{position:relative;display:block;background:var(--surface);
+border:1px solid var(--border);border-radius:var(--radius);padding:20px 22px;
+margin:14px 0;transition:border-color .15s,transform .15s,box-shadow .15s;}
+/* raise the affordance on hover WITHOUT the neo-brutalist hard offset shadow
+   (which is invisible/garish on a near-black ground): a faint accent-tinted
+   ring + a 1px micro-lift is enough to read as "clickable" in a dark memo. */
+.card:hover{border-color:var(--accent2);text-decoration:none;
+transform:translateY(-1px);box-shadow:0 0 0 1px var(--ring);}
+/* resting state uses ink2, not ink3: the glyph exists to say "this opens"
+   WITHOUT hover, so it must be visible at rest, not only after the ring. */
+.card-open{position:absolute;top:16px;right:18px;color:var(--ink2);
+transition:color .15s;}
+.card:hover .card-open{color:var(--accent);}
+.card h3{margin:0 0 8px;font-size:1.1rem;letter-spacing:-.01em;color:var(--ink);
+padding-right:26px;}
+.card .meta{color:var(--ink3);font-size:.8rem;display:flex;gap:10px;
+align-items:center;flex-wrap:wrap;}
+.card .teaser{color:var(--ink2);font-size:.9rem;margin:10px 0 0;}
+.verdict-badge{display:inline-block;font-size:.7rem;font-weight:800;
+letter-spacing:.06em;text-transform:uppercase;padding:3px 10px;border-radius:6px;
+margin-bottom:10px;border:1px solid;}
+.verdict-badge.good{color:var(--good);border-color:var(--good);
+background:var(--good-wash);}
+.verdict-badge.warn{color:var(--warn);border-color:var(--warn);
+background:var(--warn-wash);}
+.verdict-badge.bad{color:var(--bad);border-color:var(--bad);
+background:var(--bad-wash);}
+.empty{color:var(--ink2);text-align:center;padding:70px 0;}
+</style>
+<div class="hero"><span class="pill free">100% FREE</span><span class="pill">auto-generated</span><h1>Startup ideas, scouted like prospects</h1><p class="tagline">Ideas found automatically from live demand signals, then validated investment-memo style — a committed verdict, phase projections with revenue targets, comps with quantified mechanisms, grades, and dated kill conditions. Every claim anchored to a real company’s history.</p></div><div class="stats"><div class="tile"><div class="n">15</div><div class="l">published reports</div></div></div><div class="cards"><a class="card" href="20260811-wardline-mcp-policy-gateway-funded-duo.html"><svg class="card-open" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17L17 7M8 7h9v9"/></svg><span class="verdict-badge warn">CONDITIONAL BUILD</span><h3>MCP Policy &amp; Budget Gateway</h3><div class="meta"><span class="pill">The Funded Two-Person Team</span><span>2026-08-11</span><span class="tag-chip">devtools</span><span class="tag-chip">security-auth</span><span class="tag-chip">ai-agents</span></div><p class="teaser">BUILD only the gateway-neutral budget-and-runtime layer, and continue past December 31, 2026 only if five production teams use it and two pay at least Waxell&#x27;s $499/month Business price: Runlayer&#x27;s four-week Gusto deployment across 3,000+ workers and 84 MCP servers proves an executive buyer exists, but Microsoft&#x27;s MIT toolkit had 3.6k GitHub stars as of August 11, 2026, already gives away YAML/OPA/Cedar, and plans enterprise support in Q4 2026, so an undifferentiated gateway is already obsolete.</p></a><a class="card" href="20260811-token-ledger-v3-twin-solo-technical.html"><svg class="card-open" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17L17 7M8 7h9v9"/></svg><span class="verdict-badge warn">CONDITIONAL BUILD</span><h3>Agent Context-Tax Auditor (v3)</h3><div class="meta"><span class="pill">The Technical Solo Builder</span><span>2026-08-11</span><span class="tag-chip">devtools</span><span class="tag-chip">ai-agents</span></div><p class="teaser">BUILD a 90-day paid proof—our estimate because one quarter bounds risk for a part-time builder—on this unproven ICP: a product for AI-platform or engineering-productivity leads at roughly 10–100-developer teams in recurring multi-agent coding runs, solving duplicated resident/subagent context as a must-solve pain; missing run-level accountability is an unproven control hypothesis.</p></a><a class="card" href="20260811-token-ledger-context-tax-audit-solo-technical.html"><svg class="card-open" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17L17 7M8 7h9v9"/></svg><span class="verdict-badge warn">CONDITIONAL BUILD</span><h3>Agent Context-Tax Auditor</h3><div class="meta"><span class="pill">The Technical Solo Builder</span><span>2026-08-11</span><span class="tag-chip">devtools</span><span class="tag-chip">ai-agents</span></div><p class="teaser">Build a 90-day paid wedge and continue only if three independent teams buy it by November 15, 2026: the strongest reason is that one solo operator found 1.9M recoverable tokens—8.0% of 23.5M—across 107 real sessions while ECC already charges $19 per active developer per month, but the gravest risk is that Context Analyzer found only a 3.03% savings ceiling at shipped defaults and broad LLMOps products have still disappeared; the load-bearing numbers are 8.0% across 107 sessions, $19/seat/month, a 3.03% ceiling, and three paid pilots [s2-claude-context-optimizer] [s2-everything-claude-code-ecc] [s2-context-analyzer] [s2-tensorzero] [s2-whylabs].</p></a><a class="card" href="20260811-qorpus-multi-model-compare-solo-technical.html"><svg class="card-open" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17L17 7M8 7h9v9"/></svg><span class="verdict-badge warn">CONDITIONAL BUILD</span><h3>Multi-Model Prompt Comparator</h3><div class="meta"><span class="pill">The Technical Solo Builder</span><span>2026-08-11</span><span class="tag-chip">devtools</span><span class="tag-chip">research</span></div><p class="teaser">Build conditionally, as a profitable professional niche rather than another general AI aggregator: ChatHub proves demand with a two-week MVP that reached $10k MRR in roughly three months and an extension that now shows 200,000 users, but AnyModel proves that a paid multi-model product can still die when maintenance loses the founder&#x27;s attention; ship by October 31, 2026, and continue only if by January 31, 2027 an estimated 50 paid professionals show month-two retention above an estimated 50% and repeatedly save verification artifacts.</p></a><a class="card" href="20260811-headroom-agent-run-receipts-solo-technical.html"><svg class="card-open" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17L17 7M8 7h9v9"/></svg><span class="verdict-badge warn">BUILD CONDITIONALLY</span><h3>Autonomous-Agent Run Receipts</h3><div class="meta"><span class="pill">The Technical Solo Builder</span><span>2026-08-11</span><span class="tag-chip">devtools</span><span class="tag-chip">ai-agents</span></div><p class="teaser">BUILD CONDITIONALLY: launch an open, local receipt standard and monetize team policy enforcement, because SafeDep already treats one AI coding agent as a billable $20-per-month SDLC endpoint, but kill the generic observability business on January 31, 2027 unless 10 external teams use it weekly and three pay; the gravest risk is that free software absorbs the category, as WhyLabs discontinued operations despite having an enterprise tier [s2-gryph-safedep] [s2-whylabs-ai-observatory].</p></a><a class="card" href="20260811-harmonia-family-chore-routines-non-technical-operator.html"><svg class="card-open" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17L17 7M8 7h9v9"/></svg><span class="verdict-badge warn">CONDITIONAL BUILD</span><h3>Family Chore &amp; Routine App</h3><div class="meta"><span class="pill">The Non-Technical Operator</span><span>2026-08-11</span><span class="tag-chip">consumer</span><span class="tag-chip">ops-tooling</span></div><p class="teaser">Build conditionally—but only as a nine-month, partner-led paid-retention test—because Joon reported 20,000 paying customers in January 2024 and lists $12.99 per month in August 2026, while ChoreMonster abandoned subscription pricing before reaching 2.4 million users and 20 million chores in August 2016, then ended in a 2018 acquihire; continue only at an estimated ≥75% day-90 paid-and-active retention, the first gate to roughly $10k MRR by month 18.</p></a><a class="card" href="20260809-moodnote-staged-pilot-solo-technical.html"><svg class="card-open" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17L17 7M8 7h9v9"/></svg><span class="verdict-badge warn">CONDITIONAL BUILD</span><h3>AI Mood Journal (Staged Pilot)</h3><div class="meta"><span class="pill">The Technical Solo Builder</span><span>2026-08-10</span><span class="tag-chip">consumer</span><span class="tag-chip">ai-agents</span></div><p class="teaser">CONDITIONAL BUILD: launch the non-clinical visual-history wedge and kill it on November 10, 2026 if fewer than 20 users pay or fewer than 30% of the first 50 activated users return in week 8, because a modeled 28.4 million frequent-journaler denominator, Rosebud&#x27;s 7,500+ paying customers, and Reflectly&#x27;s one million users plus $450,000 of subscriptions prove a paid category, while Pensiv&#x27;s five-point launch makes this zero-audience builder&#x27;s distribution risk the gravest threat.</p></a><a class="card" href="20260807-vintage-lovers-marketplace-funded-duo.html"><svg class="card-open" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17L17 7M8 7h9v9"/></svg><span class="verdict-badge bad">PASS</span><h3>Vintage Sellers Marketplace</h3><div class="meta"><span class="pill">The Funded Two-Person Team</span><span>2026-08-07</span><span class="tag-chip">marketplace</span><span class="tag-chip">consumer</span><span class="tag-chip">community</span></div><p class="teaser">PASS on the company as proposed; authorize only a 90-day, manually operated validation sprint.</p></a><a class="card" href="20260807-vibe-resume-interactive-portfolio-solo-technical.html"><svg class="card-open" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17L17 7M8 7h9v9"/></svg><span class="verdict-badge bad">PASS</span><h3>Interactive Resume Portfolio</h3><div class="meta"><span class="pill">The Technical Solo Builder</span><span>2026-08-07</span><span class="tag-chip">consumer</span><span class="tag-chip">ai-agents</span></div><p class="teaser">PASS on Vibe Resume as a standalone subscription: the supplied record contains 0 verified paying resume-site buyers, while its strongest demand evidence—11 HN idea-validation stories above 100 points, led by a 297-point thread—belongs to another category; the builder&#x27;s ML edge attacks commodity production, and the 16-point/33-comment agent-company launch plus 28,821–69,667-star open-source stacks make the gravest risk distribution without defensibility; reopen only after a 30-day test, completed by September 30, 2026, in which at least 10 of 100 qualified creatives pay $49 or more.</p></a><a class="card" href="20260807-pet-centric-health-membership-non-technical-operator.html"><svg class="card-open" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17L17 7M8 7h9v9"/></svg><span class="verdict-badge bad">PASS</span><h3>Integrative Pet Health Membership</h3><div class="meta"><span class="pill">The Non-Technical Operator</span><span>2026-08-07</span><span class="tag-chip">consumer</span><span class="tag-chip">community</span></div><p class="teaser">PASS ON THE FULL BUILD; authorize only a 60-day paid-validation sprint because the supplied evidence proves cheap research production, not recurring pet-owner demand, and the builder has 0 verified pet buyers or price observations plus a 9-month runway against an 18-month goal; unless 10 of 20 interviewed owners prepay by October 6, 2026, the $10k MRR plan—400 members at $25 or 286 at $35—dies before its gravest risk, unowned veterinary authority, can be solved.</p></a><a class="card" href="20260807-moodnote-ai-mood-journaling-solo-technical.html"><svg class="card-open" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17L17 7M8 7h9v9"/></svg><span class="verdict-badge bad">PASS</span><h3>AI Mood Journaling App</h3><div class="meta"><span class="pill">The Technical Solo Builder</span><span>2026-08-07</span><span class="tag-chip">consumer</span><span class="tag-chip">ai-agents</span></div><p class="teaser">PASS as a standalone subscription; authorize only a 90-day retention test, because the supplied evidence validates a different market—startup-idea research—not paid demand for visual mood journaling, while the gravest risk is that first-week “mood board” delight decays before a daily habit forms.</p></a><a class="card" href="20260807-hn-moderation-tools-community-trust-non-technical-operator.html"><svg class="card-open" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17L17 7M8 7h9v9"/></svg><span class="verdict-badge warn">CONDITIONAL BUILD</span><h3>Community Moderation Ops Toolkit</h3><div class="meta"><span class="pill">The Non-Technical Operator</span><span>2026-08-07</span><span class="tag-chip">community</span><span class="tag-chip">ops-tooling</span><span class="tag-chip">b2b-saas</span></div><p class="teaser">Build only as a paid concierge-first SaaS, with a hard kill on October 31, 2026 if five operators will not prepay.</p></a><a class="card" href="20260807-hashtagger-ai-hashtag-generator-solo-technical.html"><svg class="card-open" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17L17 7M8 7h9v9"/></svg><span class="verdict-badge bad">PASS</span><h3>AI Hashtag Trend Engine</h3><div class="meta"><span class="pill">The Technical Solo Builder</span><span>2026-08-07</span><span class="tag-chip">consumer</span><span class="tag-chip">ai-agents</span></div><p class="teaser">PASS on HashTagger as a standalone subscription; authorize only a 90-day falsification sprint, because every supplied demand signal belongs to startup validation—not hashtag optimization—while the live category is free or bundled, and the gravest risk is that platform-data limits make causal reach claims unverifiable.</p></a><a class="card" href="20260806-show-hn-a-twitter-crawler-for-app-ideas-funded-duo.html"><svg class="card-open" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17L17 7M8 7h9v9"/></svg><span class="verdict-badge warn">CONDITIONAL BUILD</span><h3>App-Idea Demand Feed</h3><div class="meta"><span class="pill">The Funded Two-Person Team</span><span>2026-08-06</span><span class="tag-chip">data-intel</span><span class="tag-chip">research</span><span class="tag-chip">b2b-saas</span></div><p class="teaser">BUILD—only as a six-month test of personalized demand intelligence, not as a browsable idea feed.</p></a><a class="card" href="20260806-ask-hn-what-do-you-use-for-authenticatio-solo-technical.html"><svg class="card-open" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17L17 7M8 7h9v9"/></svg><span class="verdict-badge warn">CONDITIONAL BUILD</span><h3>Flat-Price Developer Auth</h3><div class="meta"><span class="pill">The Technical Solo Builder</span><span>2026-08-06</span><span class="tag-chip">devtools</span><span class="tag-chip">security-auth</span><span class="tag-chip">b2b-saas</span></div><p class="teaser">CONDITIONAL BUILD—reject the generic platform; build only a TypeScript portability-and-LTS wedge, and kill it on November 30, 2026 unless 10 of 30 qualified teams prepay $299.</p></a></div></div>
+<footer>Reports are generated by an automated research pipeline and validated against a section spec before publishing. Reference and affiliate links are always disclosed inline; they never change what a report recommends.</footer>
+<script>
+(function(){
+  var btn=document.querySelector('.theme-toggle');if(!btn)return;
+  var root=document.documentElement;
+  function sync(){
+    var light=root.getAttribute('data-theme')==='light';
+    btn.setAttribute('aria-pressed',String(light));
+    btn.querySelector('.theme-label').textContent=light?'Dark':'Light';
+  }
+  btn.addEventListener('click',function(){
+    var light=root.getAttribute('data-theme')==='light';
+    if(light)root.removeAttribute('data-theme');
+    else root.setAttribute('data-theme','light');
+    try{localStorage.setItem('scout-theme',light?'dark':'light');}catch(e){}
+    sync();
+  });
+  sync();
+})();
+</script>
+
+</body>
+</html>

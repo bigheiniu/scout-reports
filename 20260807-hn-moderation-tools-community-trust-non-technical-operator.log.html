@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Generation log — Community Moderation Ops Toolkit</title>
+<script>
+(function(){try{
+  var t=localStorage.getItem('scout-theme');
+  if(!t&&window.matchMedia&&matchMedia('(prefers-color-scheme: light)').matches)t='light';
+  if(t==='light')document.documentElement.setAttribute('data-theme','light');
+}catch(e){}})();
+</script>
+<style>
+/* Two validated theme palettes behind one token set. Dark is the default
+   (works with JS disabled); html[data-theme=light] swaps every token, and the
+   baked chart SVGs follow because their colors ride the same tokens. The
+   -wash/-ring tokens replace hardcoded rgba() tints so translucent accents
+   also restyle per theme. Light values are darker steps of the same hues so
+   text/status colors keep contrast on white (violet-600/emerald-600/amber-700/
+   red-600 family). */
+:root{--bg:#0a0a0b;--surface:#131316;--surface2:#1a1a1f;--ink:#f4f4f5;
+--ink2:#a1a1aa;--ink3:#71717a;--accent:#a78bfa;--accent2:#8b5cf6;
+--good:#34d399;--warn:#fbbf24;--bad:#f87171;--border:#27272a;
+--accent-wash:rgba(167,139,250,.14);--link-line:rgba(167,139,250,.4);
+--ring:rgba(167,139,250,.35);--good-wash:rgba(52,211,153,.15);
+--warn-wash:rgba(251,191,36,.15);--bad-wash:rgba(248,113,113,.12);
+--btn-border:var(--border);--radius:12px;}
+html[data-theme=light]{--bg:#fafafa;--surface:#ffffff;--surface2:#f4f4f5;
+--ink:#18181b;--ink2:#52525b;--ink3:#71717a;--accent:#7c3aed;
+--accent2:#6d28d9;--good:#047857;--warn:#b45309;--bad:#dc2626;
+--border:#e4e4e7;
+--accent-wash:rgba(124,58,237,.10);--link-line:rgba(124,58,237,.45);
+--ring:rgba(124,58,237,.28);--good-wash:rgba(4,120,87,.12);
+--warn-wash:rgba(180,83,9,.12);--bad-wash:rgba(220,38,38,.10);
+/* the light border token (#e4e4e7) is too faint for a CONTROL's resting
+   border on white — the toggle needs the same always-visible resting
+   affordance the round-5 ↗ fix established. One step darker for buttons. */
+--btn-border:#d4d4d8;}
+*{box-sizing:border-box;}html{scroll-behavior:smooth;}
+body{margin:0;background:var(--bg);color:var(--ink);
+font:16px/1.65 "Inter",-apple-system,"Segoe UI",Roboto,sans-serif;}
+a{color:var(--accent);text-decoration:none;}a:hover{text-decoration:underline;}
+.topbar{display:flex;justify-content:space-between;align-items:center;
+max-width:1200px;margin:0 auto;padding:18px 24px;font-size:.85rem;color:var(--ink3);}
+.topbar .brand{color:var(--ink);font-weight:700;font-size:1rem;}
+.topbar-right{display:flex;align-items:center;gap:14px;}
+@media(max-width:600px){.tagline-mini{display:none;}}
+.theme-toggle{display:inline-flex;align-items:center;gap:6px;cursor:pointer;
+background:var(--surface);border:1px solid var(--btn-border);color:var(--ink2);
+font:inherit;font-size:.78rem;font-weight:600;padding:5px 12px;
+border-radius:999px;transition:border-color .15s,color .15s;}
+.theme-toggle:hover{border-color:var(--accent);color:var(--ink);}
+/* show the icon of the theme the button SWITCHES TO */
+.theme-toggle .ico-moon{display:none;}
+html[data-theme=light] .theme-toggle .ico-sun{display:none;}
+html[data-theme=light] .theme-toggle .ico-moon{display:inline;}
+.wrap{max-width:1200px;margin:0 auto;padding:12px 24px 100px;}
+.pill{display:inline-block;border:1px solid var(--border);background:var(--surface);
+color:var(--ink2);font-size:.75rem;font-weight:600;padding:3px 12px;
+border-radius:999px;margin-right:8px;}
+.pill.free{border-color:var(--good);color:var(--good);}
+.tag-chip{display:inline-block;background:var(--accent-wash);color:var(--accent);
+font-size:.72rem;font-weight:600;padding:3px 10px;border-radius:999px;
+margin-right:6px;}
+.reader-grid{display:grid;grid-template-columns:minmax(0,1fr) 240px;gap:36px;
+align-items:start;}
+@media(max-width:900px){.reader-grid{grid-template-columns:1fr;}.toc{display:none;}}
+.report-main{background:var(--surface);border:1px solid var(--border);
+border-radius:var(--radius);padding:34px 40px;min-width:0;}
+@media(max-width:600px){.report-main{padding:20px 16px;}
+.wrap{padding:12px 12px 80px;}}
+.toc{position:sticky;top:24px;font-size:.83rem;}
+.toc .toc-title{color:var(--ink3);text-transform:uppercase;letter-spacing:.08em;
+font-size:.7rem;font-weight:700;margin-bottom:10px;}
+.toc a{display:block;color:var(--ink2);padding:4px 0;border-left:2px solid var(--border);
+padding-left:12px;}
+.toc a:hover{color:var(--ink);text-decoration:none;border-left-color:var(--accent);}
+.crumb{margin-bottom:12px;font-size:.85rem;}
+.rep-head h1{font-size:clamp(1.5rem,4vw,2.1rem);margin:10px 0 6px;
+letter-spacing:-.025em;line-height:1.2;overflow-wrap:anywhere;}
+.rep-head .dek{color:var(--ink2);font-size:1rem;line-height:1.55;margin:0 0 12px;
+max-width:760px;overflow-wrap:anywhere;}
+.rep-head .meta-row{color:var(--ink3);font-size:.82rem;padding-bottom:18px;
+border-bottom:1px solid var(--border);margin-bottom:8px;}
+h2{font-size:1.4rem;font-weight:800;margin:34px 0 12px;padding-top:18px;
+border-top:1px solid var(--border);letter-spacing:-.015em;
+display:flex;align-items:baseline;gap:10px;}
+h2 .sec-n{display:inline-flex;align-items:center;justify-content:center;
+min-width:26px;height:26px;padding:0 6px;border-radius:7px;
+background:var(--surface2);border:1px solid var(--border);color:var(--accent);
+font-size:.85rem;font-weight:800;flex:none;align-self:center;}
+h2 .sec-ico{color:var(--accent);flex:none;align-self:center;opacity:.9;}
+.report-main h2:first-of-type{border-top:none;padding-top:4px;}
+p{margin:10px 0;color:var(--ink);}ul,ol{padding-left:24px;margin:10px 0;}
+li{margin:6px 0;}strong{color:var(--ink);}em{color:var(--ink2);}
+code{background:var(--surface2);border-radius:4px;padding:1px 6px;font-size:.85em;}
+a:not(.cite){text-decoration:underline;text-decoration-color:var(--link-line);
+text-underline-offset:2px;text-decoration-thickness:1px;}
+a:not(.cite):hover{text-decoration-color:var(--accent);}
+a.cite{color:var(--accent);font-weight:700;font-size:.78em;vertical-align:super;
+text-decoration:none;padding:0 1px;}
+a.cite:hover{text-decoration:underline;}
+li.ref-hit{background:var(--accent-wash);border-radius:6px;transition:background 1.2s;}
+.dt{color:var(--accent);font-weight:600;white-space:nowrap;}
+.thr{color:var(--ink);font-weight:700;}
+.prose-card{background:var(--surface2);border:1px solid var(--border);
+border-radius:10px;padding:4px 18px 10px;margin:12px 0;}
+.prose-card .lede{color:var(--ink);font-weight:600;font-size:1.02rem;
+line-height:1.6;margin:12px 0 8px;}
+.verdict-card{background:var(--surface2);border:1px solid var(--accent2);
+border-radius:10px;padding:14px 18px;margin:14px 0;font-weight:600;}
+.verdict-card .k{color:var(--accent);font-size:.7rem;text-transform:uppercase;
+letter-spacing:.06em;font-weight:800;margin-bottom:6px;}
+.metric-strip{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));
+gap:10px;margin:16px 0 6px;}
+.metric-strip .stat{background:var(--surface2);border:1px solid var(--border);
+border-radius:10px;padding:12px 14px;}
+.metric-strip .stat .v{font-size:1.15rem;font-weight:800;letter-spacing:-.01em;}
+.metric-strip .stat .k{color:var(--ink2);font-size:.72rem;margin-top:3px;}
+.metric-strip .stat .kq{color:var(--ink3);font-size:.68rem;margin-top:1px;}
+.chart{margin:16px 0 8px;padding:0;background:var(--surface2);
+border:1px solid var(--border);border-radius:10px;padding:16px 18px 10px;}
+.chart figcaption{color:var(--ink3);font-size:.75rem;margin-top:8px;}
+/* keep chart text legible on phones: rather than let the 720-wide SVG scale
+   its labels down to ~4px, give the figure a min-width and scroll horizontally
+   below that so the type never drops under a readable floor. */
+.chart svg{min-width:440px;}
+.chart{overflow-x:auto;}
+.comp-table{width:100%;border-collapse:collapse;margin:14px 0;font-size:.9rem;
+table-layout:fixed;}
+/* fixed layout + explicit column weights: the two prose columns (mechanism /
+   why-it-breaks) carry the substance and get the width; a long compound
+   company name ("Hacker News/Y Combinator moderation") WRAPS instead of
+   claiming half the table and starving the prose into one-word lines. */
+.comp-table col.c-company{width:17%;}
+.comp-table col.c-role{width:11%;}
+.comp-table col.c-mech{width:34%;}
+.comp-table col.c-breaks{width:33%;}
+.comp-table col.c-ref{width:5%;}
+.comp-table th{text-align:left;color:var(--ink3);font-size:.7rem;
+text-transform:uppercase;letter-spacing:.06em;font-weight:700;padding:8px 12px;
+border-bottom:1px solid var(--border);}
+.comp-table td{padding:11px 12px;border-bottom:1px solid var(--border);
+vertical-align:top;color:var(--ink2);overflow-wrap:break-word;}
+.comp-table td.company{color:var(--ink);font-weight:700;}
+.comp-table td.mech{color:var(--ink);}
+.role-pill{display:inline-block;font-size:.7rem;font-weight:700;padding:2px 9px;
+border-radius:999px;white-space:nowrap;}
+.role-pill.model{background:var(--good-wash);color:var(--good);}
+.role-pill.caution{background:var(--warn-wash);color:var(--warn);}
+/* v3 five-role taxonomy: positive-reference roles ride the good wash,
+   substitute is neutral-accent, pitfall rides the bad wash — the word is
+   always on the pill, color never the sole carrier */
+.role-pill.core,.role-pill.benchmark,.role-pill.rising{
+background:var(--good-wash);color:var(--good);}
+.role-pill.substitute{background:var(--accent-wash);color:var(--accent);}
+.role-pill.pitfall{background:var(--bad-wash);color:var(--bad);}
+.role-pill.reference{background:var(--surface2);color:var(--ink2);
+border:1px solid var(--border);}
+/* v3 layered comp table: five analysis columns; company column narrow */
+.comp-v3 col.c3-company{width:16%;}
+.comp-v3 col.c3-why{width:19%;}
+.comp-v3 col.c3-what{width:25%;}
+.comp-v3 col.c3-outcome{width:21%;}
+.comp-v3 col.c3-buyers{width:19%;}
+.comp-v3 td{font-size:.85rem;}
+.comp-v3 td.company{white-space:normal;}
+.comp-v3 td.company .role-pill{margin-top:6px;}
+.comp-purpose{color:var(--ink3);font-size:.68rem;margin-top:4px;
+text-transform:uppercase;letter-spacing:.04em;}
+.comp-absent{color:var(--ink2);font-size:.85rem;margin:8px 0;}
+.comp-absent .role-pill{margin-right:6px;}
+.comp-table td .na{color:var(--ink3);}
+.comp-table td .cond{color:var(--good);font-weight:700;font-size:.7rem;
+text-transform:uppercase;letter-spacing:.04em;margin-right:4px;}
+@media(max-width:680px){
+.comp-table,.comp-table tbody,.comp-table tr,.comp-table td{display:block;width:100%;}
+.comp-table thead{display:none;}
+.comp-table tr{background:var(--surface2);border:1px solid var(--border);
+border-radius:10px;margin:10px 0;padding:6px 4px;}
+.comp-table td{border:none;padding:6px 14px;}
+.comp-table td::before{content:attr(data-label);display:block;color:var(--ink3);
+font-size:.66rem;text-transform:uppercase;letter-spacing:.06em;font-weight:700;
+margin-bottom:2px;}
+.comp-table td.company{white-space:normal;}}
+.phase-stack{display:flex;flex-direction:column;gap:10px;margin:14px 0;}
+.phase-card{background:var(--surface2);border:1px solid var(--border);
+border-radius:10px;padding:12px 16px;border-left:3px solid var(--accent2);}
+.phase-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:4px;}
+.phase-n{background:var(--accent2);color:#fff;font-size:.7rem;font-weight:800;
+border-radius:6px;padding:1px 8px;}
+.phase-when{color:var(--ink);font-weight:700;font-size:.9rem;}
+.phase-mrr{margin-left:auto;color:var(--accent);font-weight:800;font-size:.85rem;}
+.phase-body{color:var(--ink2);font-size:.9rem;}
+.kill-card{background:var(--surface2);border-left:3px solid var(--bad);
+border-radius:0 10px 10px 0;padding:10px 16px;margin:10px 0;}
+.kill-title{color:var(--ink);font-weight:800;font-size:.9rem;margin-bottom:3px;}
+.kill-body{color:var(--ink2);font-size:.9rem;}
+.disc-note{color:var(--ink3);font-size:.8rem;font-style:italic;margin:6px 0 12px;}
+.disc-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));
+gap:12px;margin:10px 0;}
+.disc-card{background:var(--surface2);border:1px solid var(--border);
+border-radius:10px;padding:12px 16px;}
+.disc-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap;
+margin-bottom:6px;font-size:.75rem;}
+.disc-platform{display:inline-flex;align-items:center;gap:5px;
+color:var(--accent);font-weight:700;}
+.disc-meta{color:var(--ink3);}
+.labeled-claim{margin:10px 0;}
+.claim-label{display:inline-block;font-size:.7rem;font-weight:800;
+letter-spacing:.06em;text-transform:uppercase;color:var(--accent);
+background:var(--accent-wash);border-radius:6px;padding:1px 8px;
+margin-right:6px;vertical-align:1px;}
+.disc-verify{font-size:.68rem;font-weight:700;padding:1px 7px;
+border-radius:999px;border:1px solid var(--border);white-space:nowrap;}
+.disc-verify.ok{color:var(--good);}
+.disc-verify.bad{color:var(--bad);}
+.disc-verify.na{color:var(--ink3);font-weight:400;}
+.disc-src{margin-left:auto;font-size:.72rem;}
+.disc-quote{margin:0;color:var(--ink2);font-size:.88rem;line-height:1.55;
+border-left:2px solid var(--border);padding-left:12px;}
+.refs{font-size:.86rem;color:var(--ink2);}
+.refs li{margin:8px 0;}
+.ref-url{display:block;color:var(--ink3);font-size:.76rem;word-break:break-all;}
+.tools-note{color:var(--ink3);font-size:.8rem;font-style:italic;}
+footer{max-width:1200px;margin:40px auto 0;padding:0 24px;color:var(--ink3);
+font-size:.78rem;}
+
+body{max-width:960px;margin:0 auto;padding:24px;}
+.lg-head{margin-bottom:18px;}
+.lg-head h1{font-size:1.3rem;margin:6px 0;}
+.lg-head p{color:var(--ink3);font-size:.85rem;}
+details{background:var(--surface);border:1px solid var(--border);
+border-radius:10px;margin:10px 0;overflow:hidden;}
+summary{cursor:pointer;padding:10px 16px;display:flex;gap:12px;
+align-items:baseline;flex-wrap:wrap;}
+summary:hover{background:var(--surface2);}
+.lg-title{font-weight:700;}
+.lg-meta{color:var(--ink3);font-size:.78rem;}
+details pre{margin:0;padding:14px 16px;background:var(--surface2);
+border-top:1px solid var(--border);overflow-x:auto;font-size:.78rem;
+line-height:1.5;white-space:pre-wrap;word-break:break-word;}
+</style>
+</head>
+<body>
+<div class="lg-head"><div class="crumb"><a href="20260807-hn-moderation-tools-community-trust-non-technical-operator.html">← Back to the report</a></div><h1>Generation log</h1><p>Every prompt this report's pipeline sent and every output it received, verbatim — the full provenance behind “Community Moderation Ops Toolkit”. Text is shown raw (escaped), exactly as sent/received.</p></div>
+<details><summary><span class="lg-title">Job metadata</span><span class="lg-meta">candidate.json</span></summary><pre>{
+ &quot;idea&quot;: &quot;A moderation-and-community-health toolkit for operators of forums, Discords, subreddits and niche communities: queue-based triage of flagged content, member reputation history, tone/duplicate detection assists, and audit-logged actions — sold as a monthly subscription to community operators who currently moderate with spreadsheets, bots and browser tabs; the signal is a 278-point Ask HN where HN&#x27;s own moderator describes the hand-rolled tooling this replaces&quot;,
+ &quot;persona&quot;: &quot;non-technical-operator&quot;,
+ &quot;scores&quot;: {
+  &quot;solo-technical&quot;: 0.334,
+  &quot;non-technical-operator&quot;: 0.334,
+  &quot;funded-duo&quot;: 0.334
+ },
+ &quot;signal&quot;: {
+  &quot;source&quot;: &quot;HN Algolia API&quot;,
+  &quot;url&quot;: &quot;https://news.ycombinator.com/item?id=34920400&quot;,
+  &quot;points&quot;: 278,
+  &quot;date&quot;: &quot;2023-02-24&quot;,
+  &quot;excerpt&quot;: &quot;{\&quot;objectID\&quot;: \&quot;34920400\&quot;, \&quot;title\&quot;: \&quot;Ask Dang: What tools do you use for moderating HN?\&quot;, \&quot;points\&quot;: 278, \&quot;num_comments\&quot;: 162, \&quot;created_at\&quot;: \&quot;2023-02-24T03:28:31Z\&quot;}&quot;
+ },
+ &quot;queued_at&quot;: &quot;2026-08-07T10:33:00-0700&quot;,
+ &quot;state&quot;: &quot;published&quot;,
+ &quot;idea_signal_title&quot;: &quot;Ask Dang: What tools do you use for moderating HN?&quot;,
+ &quot;idea_derived&quot;: &quot;A moderation-and-community-health toolkit for operators of forums, Discords, subreddits and niche communities: queue-based triage of flagged content, member reputation history, tone/duplicate detection assists, and audit-logged actions — sold as a monthly subscription to community operators who currently moderate with spreadsheets, bots and browser tabs; the signal is a 278-point Ask HN where HN&#x27;s own moderator describes the hand-rolled tooling this replaces&quot;,
+ &quot;persona_note&quot;: &quot;scores tied 0.334 across all three personas; chose the one persona not yet represented in the catalog — a community-OPERATIONS product matches an operator profile&quot;,
+ &quot;engine_chat&quot;: &quot;6a7627ea-0dcc-83ea-9c85-7882103a7128&quot;,
+ &quot;engine_session&quot;: &quot;session-21&quot;,
+ &quot;submitted_at&quot;: &quot;2026-08-07T11:50:00-0700&quot;,
+ &quot;published_at&quot;: &quot;2026-08-07T12:15:22-0700&quot;
+}</pre></details>
+<details><summary><span class="lg-title">Engine output · final harvest</span><span class="lg-meta">harvest.md — what the publisher received</span></summary><pre>1. THE VERDICT
+Build only as a paid concierge-first SaaS, with a hard kill on October 31, 2026 if five operators will not prepay. The strongest reason is a 278-point, 162-comment Ask HN about the hand-built tools behind HN moderation: sophisticated operators discuss the machinery, not merely the policy. The gravest risk is that the people feeling the pain are volunteers or low-budget operators, while the AI assists are commodity. The load-bearing plan is: $20,000 and nine months of runway; 5 prepaid pilots by October 31, 2026; 70% day-90 renewal; and 34 customers at $299 per month, or $10,166 MRR, by February 7, 2028.  [1]
+2. THE IDEA
+A community operator opens one shared queue containing reported posts, suspicious members, duplicates, and conversations needing intervention. Before acting, the operator sees the member’s prior warnings and contributions, receives tone and duplicate-detection assistance, and records the action in an audit log. The product serves teams running forums, Discord servers, subreddits, and customer communities that currently coordinate through native moderation panels, bots, spreadsheets, and browser tabs. It charges a monthly subscription per community or moderation team.
+3. WHY NOW
+The opening is not “AI can classify toxic text”; GPT Researcher, MetaGPT, and CrewAI already make sophisticated research and agent orchestration widely available open-source, with roughly 28.9k, 69.7k, and 56.7k GitHub stars. That removes model capability as a moat and lets a non-technical founder assemble triage assistance through APIs and contractors. The scarce layer is the operator workflow: one queue, longitudinal member context, consistent policy application, and a defensible action record across platforms.  [2]
+The buyer is not a volunteer moderator. It is a salaried community, trust-and-safety, or customer-success lead managing at least two surfaces and spending ten or more staff-hours monthly on triage. The price is $299 per month only after five such buyers prepay; the supplied evidence contains no moderation-software price proof, so prepayment must create it.
+ExploreYC indexes 8,600+ startups.  [3] Underwriting 20% with an active external community, 25% of those with paid multi-surface moderation complexity, and $299 per month yields 430 qualified buyers and $1.54 million ARR. Those penetration assumptions are tests, not facts. This supports the $10k-MRR objective but not a venture outcome; a broader market remains unproven until discovery counts a second segment. The window closes when native platforms make cross-surface triage good enough or buyers accept free AI bots; the counter-position is a cross-platform system of record, which platform owners resist because portability weakens lock-in.
+4. THE PROJECTION
+Months 0–3, August 7–October 31, 2026: sell the workflow. Ship a Webflow landing page and Airtable/Zapier concierge queue for one platform; manually add member history, duplicate grouping, and action logs. Run 20 qualified interviews and target 5–8 prepaid communities at $199–$299 monthly, or $1.0k–$2.4k MRR, with four using the queue weekly. HN’s 278 points and 162 comments anchor problem intensity; CheckMVP’s discontinuation after 500+ analyzed ideas warns that usage without a viable model proves nothing. This phase must prove five prepayments and four 60-day renewals. Sales experience accelerates it; absent moderator experience weakens discovery.  [1]
+Months 4–6, November 2026–January 2027: productize one repeated path. Spend no more than $8,000 on a contractor-built queue, audit log, member timeline, and one native integration. Target 10–15 accounts at $299–$399, or $3.0k–$6.0k MRR; require 70% day-90 logo retention, 60% weekly moderator-seat activity, and under two founder service-hours per account monthly. Meticulate’s 100-point, 38-comment launch showed a narrow professional workflow can attract attention, while its roughly 1,500 LLM calls and 500 data pulls per workflow showed how quickly automation becomes operationally complex. This phase must prove repeatable onboarding and positive service margin. Contractor dependence makes delivery slower than the anchor.  [4]
+Months 7–9, February 1–May 7, 2027: reach default-alive territory. Add a second integration only if 30% of active accounts request it; otherwise deepen the first platform with appeals, permissions, and policy templates. Target 20–30 accounts at $349–$399, or $7.0k–$12.0k MRR, with 75% six-month cohort retention and contractor plus infrastructure cost below 25% of revenue. MaxKmet’s project reached roughly 425 stars and 47 forks versus CheckMVP’s 38 stars—about 11× the attention—yet CheckMVP still died because the model was wrong. This phase must prove recurring economics, not audience. The LinkedIn network helps outbound volume but overlaps weakly with professional moderators.  [5]
+Months 10–18, May 8, 2027–February 7, 2028: turn history into the product. Normalize actions, member events, and policy outcomes; ship team analytics, integration templates, and migration tooling. Target 34–50 accounts at $299–$449, or $10.2k–$22.5k MRR; require 80% trailing-six-month gross revenue retention, 20% of new logos from referrals, and 30% of weekly decisions opening member history. ExploreYC demonstrates the utility of normalizing 8,600+ fragmented entities; GPT Researcher, MetaGPT, and CrewAI prove the AI layer cannot defend the business. This phase must prove accumulated workflow data changes decisions. Without a technical owner, integration reliability remains the ceiling.  [6]
+5. THE COMPARISON SET
+Role model — Hacker News/Y Combinator moderation. The transferable mechanism is a 278-point discussion with 162 comments around a sophisticated operator’s hand-built moderation stack: high-quality communities require contextual, human-in-the-loop tooling. The resemblance breaks because HN is one culture with persistent identity and norms; a horizontal product must encode heterogeneous policies. HN/YC will not productize this horizontally because supporting other platforms adds integration, privacy, and liability work unrelated to YC’s core network.  [1]
+Role model — ExploreYC. The transferable mechanism is 8,600+ entities normalized from multiple startup ecosystems into one searchable database: aggregation replaces tab-switching when the schema is useful. The resemblance breaks because startup records are public and relatively static; moderation histories are private, adversarial, permissioned, and time-sensitive.  [6]
+Caution — CheckMVP. It analyzed 500+ startup ideas, retained 38 GitHub stars, and was discontinued because the founder concluded the model—not execution—was wrong. The transferable mechanism is fatal: visible use can coexist with zero recurring economic value. The resemblance breaks in this idea’s favor because moderation recurs daily; it breaks against it if operators use the product only during crises.  [7]
+Caution — GPT Researcher, reinforced by MetaGPT and CrewAI. Their roughly 28.9k, 69.7k, and 56.7k stars quantify how quickly agentic capability becomes accessible infrastructure. Tone scoring, duplicate detection, and summarization will be copied or bundled. The resemblance breaks only if the company owns the cross-platform audit trail, integrations, and decision history; otherwise it is a thin UI over commodity models.  [2]
+6. THE SCOUT&#x27;S GRADES
+Market Timing — B. Pain is visible and implementation cost has fallen, but budget is unproven. Mover: five $299 prepayments by October 31, 2026 move it to A; fewer than three move it to C. Watch signed invoices.
+Builder-Idea Fit — C. The builder can discover, position, and close; they cannot independently ship integrations and lack moderation scar tissue. Mover: two design partners retained for 90 days plus one veteran moderator embedded weekly by January 31, 2027 move it to B; neither moves it to D. Watch cohort calls and product logs.
+Moat — D. The advertised AI assists are replicable; only workflow history can compound. Mover: 30% of weekly decisions consulting member/action history by August 31, 2027 moves it to C; below 10% moves it to F. Watch event telemetry.
+Distribution Risk — C. Three thousand LinkedIn connections and 30 founder introductions create interviews, not a channel into community operations. Mover: 15% demo-to-paid conversion across 50 qualified accounts by January 31, 2027 moves it to B; below 5% moves it to D. Watch the CRM funnel.
+7. BUILDER-IDEA FIT
+This builder does not see the gap through lived moderation; the HN moderator does. Their narrower edge is six years in B2B sales and operations: they can map an ugly recurring process, quantify labor and escalation cost, sell a manual version, and resist building before a buyer signs. The median technical entrant will lead with toxicity detection; this builder can lead with queue ownership, response time, auditability, and managerial accountability. That framing does not substitute for knowing how brigading, appeals, context collapse, false positives, and community-specific norms behave. The missing roles are a veteran community moderator with product judgment and a technical owner who can make integrations reliable.
+8. KILL CONDITIONS
+Price kill — October 31, 2026. Signal: fewer than 5 of 20 qualified operators prepay at least $199 monthly. Mechanism: CheckMVP processed 500+ ideas and still died because activity did not validate the model. Action: stop SaaS development; sell fixed-fee moderation-operations audits for 60 days, then shut down if those fail.  [7]
+Retention kill — January 31, 2027. Signal: fewer than 70% of the first ten customers remain weekly active and paying at day 90. Mechanism: CheckMVP’s death repeats when the product becomes an occasional diagnostic rather than an operating system. Action: narrow to one high-frequency segment—paid customer communities or compliance-heavy forums—and abandon the horizontal pitch.
+Economics kill — May 7, 2027. Signal: contractor, infrastructure, and manual service exceed 40% of MRR, or support consumes over four founder-hours per account monthly. Mechanism: CheckMVP’s “model wrong, not execution” death repeats when servicing costs make software economics impossible; Meticulate’s 1,500-call, 500-pull workflow quantifies how automation complexity creates that failure. Action: freeze the second integration, price above $499, and become single-platform; if margin remains below 60%, convert to a service business.  [7]
+Moat-and-goal kill — February 7, 2028. Signal: fewer than 34 paying accounts, less than $10k MRR, or under 30% of weekly decisions use longitudinal history. Mechanism: CheckMVP’s business-model death repeats because GPT Researcher, MetaGPT, and CrewAI make the AI assists free to imitate; without data-backed workflow dependence, the product has no defense. Action: do not raise capital or expand the roadmap; harvest the niche profitably if possible, otherwise close it.  [7]
+
+## References
+
+1. [Hacker News+1](https://news.ycombinator.com/item?id=34920400)
+2. [GitHub+2GitHub+2](https://github.com/assafelovic/gpt-researcher)
+3. [ExploreYC](https://exploreyc.com/)
+4. [Hacker News](https://news.ycombinator.com/item?id=39706253)
+5. [GitHub+2GitHub+2](https://github.com/MaxKmet/idea-validation-agents)
+6. [GitHub+3ExploreYC+3GitHub+3](https://exploreyc.com/database)
+7. [GitHub+1](https://github.com/gruz0)
+</pre></details>
+</body>
+</html>

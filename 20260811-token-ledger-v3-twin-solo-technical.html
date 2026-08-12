@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agent Context-Tax Auditor (v3) — Scout Reports</title>
+<script>
+(function(){try{
+  var t=localStorage.getItem('scout-theme');
+  if(!t&&window.matchMedia&&matchMedia('(prefers-color-scheme: light)').matches)t='light';
+  if(t==='light')document.documentElement.setAttribute('data-theme','light');
+}catch(e){}})();
+</script>
+<style>
+/* Two validated theme palettes behind one token set. Dark is the default
+   (works with JS disabled); html[data-theme=light] swaps every token, and the
+   baked chart SVGs follow because their colors ride the same tokens. The
+   -wash/-ring tokens replace hardcoded rgba() tints so translucent accents
+   also restyle per theme. Light values are darker steps of the same hues so
+   text/status colors keep contrast on white (violet-600/emerald-600/amber-700/
+   red-600 family). */
+:root{--bg:#0a0a0b;--surface:#131316;--surface2:#1a1a1f;--ink:#f4f4f5;
+--ink2:#a1a1aa;--ink3:#71717a;--accent:#a78bfa;--accent2:#8b5cf6;
+--good:#34d399;--warn:#fbbf24;--bad:#f87171;--border:#27272a;
+--accent-wash:rgba(167,139,250,.14);--link-line:rgba(167,139,250,.4);
+--ring:rgba(167,139,250,.35);--good-wash:rgba(52,211,153,.15);
+--warn-wash:rgba(251,191,36,.15);--bad-wash:rgba(248,113,113,.12);
+--btn-border:var(--border);--radius:12px;}
+html[data-theme=light]{--bg:#fafafa;--surface:#ffffff;--surface2:#f4f4f5;
+--ink:#18181b;--ink2:#52525b;--ink3:#71717a;--accent:#7c3aed;
+--accent2:#6d28d9;--good:#047857;--warn:#b45309;--bad:#dc2626;
+--border:#e4e4e7;
+--accent-wash:rgba(124,58,237,.10);--link-line:rgba(124,58,237,.45);
+--ring:rgba(124,58,237,.28);--good-wash:rgba(4,120,87,.12);
+--warn-wash:rgba(180,83,9,.12);--bad-wash:rgba(220,38,38,.10);
+/* the light border token (#e4e4e7) is too faint for a CONTROL's resting
+   border on white — the toggle needs the same always-visible resting
+   affordance the round-5 ↗ fix established. One step darker for buttons. */
+--btn-border:#d4d4d8;}
+*{box-sizing:border-box;}html{scroll-behavior:smooth;}
+body{margin:0;background:var(--bg);color:var(--ink);
+font:16px/1.65 "Inter",-apple-system,"Segoe UI",Roboto,sans-serif;}
+a{color:var(--accent);text-decoration:none;}a:hover{text-decoration:underline;}
+.topbar{display:flex;justify-content:space-between;align-items:center;
+max-width:1200px;margin:0 auto;padding:18px 24px;font-size:.85rem;color:var(--ink3);}
+.topbar .brand{color:var(--ink);font-weight:700;font-size:1rem;}
+.topbar-right{display:flex;align-items:center;gap:14px;}
+@media(max-width:600px){.tagline-mini{display:none;}}
+.theme-toggle{display:inline-flex;align-items:center;gap:6px;cursor:pointer;
+background:var(--surface);border:1px solid var(--btn-border);color:var(--ink2);
+font:inherit;font-size:.78rem;font-weight:600;padding:5px 12px;
+border-radius:999px;transition:border-color .15s,color .15s;}
+.theme-toggle:hover{border-color:var(--accent);color:var(--ink);}
+/* show the icon of the theme the button SWITCHES TO */
+.theme-toggle .ico-moon{display:none;}
+html[data-theme=light] .theme-toggle .ico-sun{display:none;}
+html[data-theme=light] .theme-toggle .ico-moon{display:inline;}
+.wrap{max-width:1200px;margin:0 auto;padding:12px 24px 100px;}
+.pill{display:inline-block;border:1px solid var(--border);background:var(--surface);
+color:var(--ink2);font-size:.75rem;font-weight:600;padding:3px 12px;
+border-radius:999px;margin-right:8px;}
+.pill.free{border-color:var(--good);color:var(--good);}
+.tag-chip{display:inline-block;background:var(--accent-wash);color:var(--accent);
+font-size:.72rem;font-weight:600;padding:3px 10px;border-radius:999px;
+margin-right:6px;}
+.reader-grid{display:grid;grid-template-columns:minmax(0,1fr) 240px;gap:36px;
+align-items:start;}
+@media(max-width:900px){.reader-grid{grid-template-columns:1fr;}.toc{display:none;}}
+.report-main{background:var(--surface);border:1px solid var(--border);
+border-radius:var(--radius);padding:34px 40px;min-width:0;}
+@media(max-width:600px){.report-main{padding:20px 16px;}
+.wrap{padding:12px 12px 80px;}}
+.toc{position:sticky;top:24px;font-size:.83rem;}
+.toc .toc-title{color:var(--ink3);text-transform:uppercase;letter-spacing:.08em;
+font-size:.7rem;font-weight:700;margin-bottom:10px;}
+.toc a{display:block;color:var(--ink2);padding:4px 0;border-left:2px solid var(--border);
+padding-left:12px;}
+.toc a:hover{color:var(--ink);text-decoration:none;border-left-color:var(--accent);}
+.crumb{margin-bottom:12px;font-size:.85rem;}
+.rep-head h1{font-size:clamp(1.5rem,4vw,2.1rem);margin:10px 0 6px;
+letter-spacing:-.025em;line-height:1.2;overflow-wrap:anywhere;}
+.rep-head .dek{color:var(--ink2);font-size:1rem;line-height:1.55;margin:0 0 12px;
+max-width:760px;overflow-wrap:anywhere;}
+.rep-head .meta-row{color:var(--ink3);font-size:.82rem;padding-bottom:18px;
+border-bottom:1px solid var(--border);margin-bottom:8px;}
+h2{font-size:1.4rem;font-weight:800;margin:34px 0 12px;padding-top:18px;
+border-top:1px solid var(--border);letter-spacing:-.015em;
+display:flex;align-items:baseline;gap:10px;}
+h2 .sec-n{display:inline-flex;align-items:center;justify-content:center;
+min-width:26px;height:26px;padding:0 6px;border-radius:7px;
+background:var(--surface2);border:1px solid var(--border);color:var(--accent);
+font-size:.85rem;font-weight:800;flex:none;align-self:center;}
+h2 .sec-ico{color:var(--accent);flex:none;align-self:center;opacity:.9;}
+.report-main h2:first-of-type{border-top:none;padding-top:4px;}
+p{margin:10px 0;color:var(--ink);}ul,ol{padding-left:24px;margin:10px 0;}
+li{margin:6px 0;}strong{color:var(--ink);}em{color:var(--ink2);}
+code{background:var(--surface2);border-radius:4px;padding:1px 6px;font-size:.85em;}
+a:not(.cite){text-decoration:underline;text-decoration-color:var(--link-line);
+text-underline-offset:2px;text-decoration-thickness:1px;}
+a:not(.cite):hover{text-decoration-color:var(--accent);}
+a.cite{color:var(--accent);font-weight:700;font-size:.78em;vertical-align:super;
+text-decoration:none;padding:0 1px;}
+a.cite:hover{text-decoration:underline;}
+li.ref-hit{background:var(--accent-wash);border-radius:6px;transition:background 1.2s;}
+.dt{color:var(--accent);font-weight:600;white-space:nowrap;}
+.thr{color:var(--ink);font-weight:700;}
+.prose-card{background:var(--surface2);border:1px solid var(--border);
+border-radius:10px;padding:4px 18px 10px;margin:12px 0;}
+.prose-card .lede{color:var(--ink);font-weight:600;font-size:1.02rem;
+line-height:1.6;margin:12px 0 8px;}
+.verdict-card{background:var(--surface2);border:1px solid var(--accent2);
+border-radius:10px;padding:14px 18px;margin:14px 0;font-weight:600;}
+.verdict-card .k{color:var(--accent);font-size:.7rem;text-transform:uppercase;
+letter-spacing:.06em;font-weight:800;margin-bottom:6px;}
+.metric-strip{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));
+gap:10px;margin:16px 0 6px;}
+.metric-strip .stat{background:var(--surface2);border:1px solid var(--border);
+border-radius:10px;padding:12px 14px;}
+.metric-strip .stat .v{font-size:1.15rem;font-weight:800;letter-spacing:-.01em;}
+.metric-strip .stat .k{color:var(--ink2);font-size:.72rem;margin-top:3px;}
+.metric-strip .stat .kq{color:var(--ink3);font-size:.68rem;margin-top:1px;}
+.chart{margin:16px 0 8px;padding:0;background:var(--surface2);
+border:1px solid var(--border);border-radius:10px;padding:16px 18px 10px;}
+.chart figcaption{color:var(--ink3);font-size:.75rem;margin-top:8px;}
+/* keep chart text legible on phones: rather than let the 720-wide SVG scale
+   its labels down to ~4px, give the figure a min-width and scroll horizontally
+   below that so the type never drops under a readable floor. */
+.chart svg{min-width:440px;}
+.chart{overflow-x:auto;}
+.comp-table{width:100%;border-collapse:collapse;margin:14px 0;font-size:.9rem;
+table-layout:fixed;}
+/* fixed layout + explicit column weights: the two prose columns (mechanism /
+   why-it-breaks) carry the substance and get the width; a long compound
+   company name ("Hacker News/Y Combinator moderation") WRAPS instead of
+   claiming half the table and starving the prose into one-word lines. */
+.comp-table col.c-company{width:17%;}
+.comp-table col.c-role{width:11%;}
+.comp-table col.c-mech{width:34%;}
+.comp-table col.c-breaks{width:33%;}
+.comp-table col.c-ref{width:5%;}
+.comp-table th{text-align:left;color:var(--ink3);font-size:.7rem;
+text-transform:uppercase;letter-spacing:.06em;font-weight:700;padding:8px 12px;
+border-bottom:1px solid var(--border);}
+.comp-table td{padding:11px 12px;border-bottom:1px solid var(--border);
+vertical-align:top;color:var(--ink2);overflow-wrap:break-word;}
+.comp-table td.company{color:var(--ink);font-weight:700;}
+.comp-table td.mech{color:var(--ink);}
+.role-pill{display:inline-block;font-size:.7rem;font-weight:700;padding:2px 9px;
+border-radius:999px;white-space:nowrap;}
+.role-pill.model{background:var(--good-wash);color:var(--good);}
+.role-pill.caution{background:var(--warn-wash);color:var(--warn);}
+/* v3 five-role taxonomy: positive-reference roles ride the good wash,
+   substitute is neutral-accent, pitfall rides the bad wash — the word is
+   always on the pill, color never the sole carrier */
+.role-pill.core,.role-pill.benchmark,.role-pill.rising{
+background:var(--good-wash);color:var(--good);}
+.role-pill.substitute{background:var(--accent-wash);color:var(--accent);}
+.role-pill.pitfall{background:var(--bad-wash);color:var(--bad);}
+.role-pill.reference{background:var(--surface2);color:var(--ink2);
+border:1px solid var(--border);}
+/* v3 layered comp table: five analysis columns; company column narrow */
+.comp-v3 col.c3-company{width:16%;}
+.comp-v3 col.c3-why{width:19%;}
+.comp-v3 col.c3-what{width:25%;}
+.comp-v3 col.c3-outcome{width:21%;}
+.comp-v3 col.c3-buyers{width:19%;}
+.comp-v3 td{font-size:.85rem;}
+.comp-v3 td.company{white-space:normal;}
+.comp-v3 td.company .role-pill{margin-top:6px;}
+.comp-purpose{color:var(--ink3);font-size:.68rem;margin-top:4px;
+text-transform:uppercase;letter-spacing:.04em;}
+.comp-absent{color:var(--ink2);font-size:.85rem;margin:8px 0;}
+.comp-absent .role-pill{margin-right:6px;}
+.comp-table td .na{color:var(--ink3);}
+.comp-table td .cond{color:var(--good);font-weight:700;font-size:.7rem;
+text-transform:uppercase;letter-spacing:.04em;margin-right:4px;}
+@media(max-width:680px){
+.comp-table,.comp-table tbody,.comp-table tr,.comp-table td{display:block;width:100%;}
+.comp-table thead{display:none;}
+.comp-table tr{background:var(--surface2);border:1px solid var(--border);
+border-radius:10px;margin:10px 0;padding:6px 4px;}
+.comp-table td{border:none;padding:6px 14px;}
+.comp-table td::before{content:attr(data-label);display:block;color:var(--ink3);
+font-size:.66rem;text-transform:uppercase;letter-spacing:.06em;font-weight:700;
+margin-bottom:2px;}
+.comp-table td.company{white-space:normal;}}
+.phase-stack{display:flex;flex-direction:column;gap:10px;margin:14px 0;}
+.phase-card{background:var(--surface2);border:1px solid var(--border);
+border-radius:10px;padding:12px 16px;border-left:3px solid var(--accent2);}
+.phase-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:4px;}
+.phase-n{background:var(--accent2);color:#fff;font-size:.7rem;font-weight:800;
+border-radius:6px;padding:1px 8px;}
+.phase-when{color:var(--ink);font-weight:700;font-size:.9rem;}
+.phase-mrr{margin-left:auto;color:var(--accent);font-weight:800;font-size:.85rem;}
+.phase-body{color:var(--ink2);font-size:.9rem;}
+.kill-card{background:var(--surface2);border-left:3px solid var(--bad);
+border-radius:0 10px 10px 0;padding:10px 16px;margin:10px 0;}
+.kill-title{color:var(--ink);font-weight:800;font-size:.9rem;margin-bottom:3px;}
+.kill-body{color:var(--ink2);font-size:.9rem;}
+.disc-note{color:var(--ink3);font-size:.8rem;font-style:italic;margin:6px 0 12px;}
+.disc-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));
+gap:12px;margin:10px 0;}
+.disc-card{background:var(--surface2);border:1px solid var(--border);
+border-radius:10px;padding:12px 16px;}
+.disc-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap;
+margin-bottom:6px;font-size:.75rem;}
+.disc-platform{display:inline-flex;align-items:center;gap:5px;
+color:var(--accent);font-weight:700;}
+.disc-meta{color:var(--ink3);}
+.labeled-claim{margin:10px 0;}
+.claim-label{display:inline-block;font-size:.7rem;font-weight:800;
+letter-spacing:.06em;text-transform:uppercase;color:var(--accent);
+background:var(--accent-wash);border-radius:6px;padding:1px 8px;
+margin-right:6px;vertical-align:1px;}
+.disc-verify{font-size:.68rem;font-weight:700;padding:1px 7px;
+border-radius:999px;border:1px solid var(--border);white-space:nowrap;}
+.disc-verify.ok{color:var(--good);}
+.disc-verify.bad{color:var(--bad);}
+.disc-verify.na{color:var(--ink3);font-weight:400;}
+.disc-src{margin-left:auto;font-size:.72rem;}
+.disc-quote{margin:0;color:var(--ink2);font-size:.88rem;line-height:1.55;
+border-left:2px solid var(--border);padding-left:12px;}
+.refs{font-size:.86rem;color:var(--ink2);}
+.refs li{margin:8px 0;}
+.ref-url{display:block;color:var(--ink3);font-size:.76rem;word-break:break-all;}
+.tools-note{color:var(--ink3);font-size:.8rem;font-style:italic;}
+footer{max-width:1200px;margin:40px auto 0;padding:0 24px;color:var(--ink3);
+font-size:.78rem;}
+</style>
+</head>
+<body>
+<div class="topbar"><span class="brand">Scout Reports</span><span class="topbar-right"><span class="tagline-mini">free idea-validation catalog</span><button class="theme-toggle" type="button" aria-label="Switch between dark and light theme" aria-pressed="false"><svg class="ico-sun" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg><svg class="ico-moon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg><span class="theme-label">Light</span></button></span></div>
+<div class="wrap"><article class="report" data-slug="20260811-token-ledger-v3-twin-solo-technical">
+<header class="rep-head"><div class="crumb"><a href="index.html">← All reports</a></div><span class="pill free">Free report</span><span class="tag-chip" title="products whose buyer is a software developer">devtools</span><span class="tag-chip" title="agentic / LLM-powered automation is the core mechanism">ai-agents</span><h1>Agent Context-Tax Auditor (v3)</h1><p class="dek">A measurement and audit toolkit for multi-agent LLM coding setups that quantifies the hidden &#x27;context tax&#x27; — startup tokens, always-loaded rules, redundant subagent context — and recommends what to convert to on-demand skills; sold to teams running agent orchestration at scale</p><div class="meta-row">The Technical Solo Builder · generated 2026-08-11 · <a href="https://www.reddit.com/r/SideProject/comments/1va0h8z/my_claude_code_setup_burned_70000_tokens_before_i/" target="_blank" rel="noopener">demand signal</a> (0 points, 2026-08-10) · <a href="20260811-token-ledger-v3-twin-solo-technical.log.html" class="genlog-link">generation log</a></div></header>
+<div class="reader-grid">
+<div class="report-main">
+<h2 id="sec-idea"><span class="sec-n">1</span><svg class="sec-ico" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6M10 21h4"/><path d="M8 13a6 6 0 1 1 8 0c-1 1-1.3 2-1.5 3h-5c-.2-1-.5-2-1.5-3z"/></svg><span>The Idea</span></h2>
+<div class="prose-card"><p class="lede">The product connects to coding-agent traces and shows, for each run, how many tokens came from startup instructions, tools, rules, repeated file reads, and copied subagent context.</p><p>It identifies material that rarely affects outcomes and recommends moving it from always-loaded context into on-demand skills, retrieval, or scoped task packets. Teams use a dashboard and CI checks instead of manually inspecting transcripts, token bills, and prompt files. Revenue comes from a free local collector plus a paid team dashboard priced per active developer or monthly analyzed runs.</p></div>
+<h2 id="sec-verdict"><span class="sec-n">2</span><svg class="sec-ico" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 21V4M5 5h10l-2 3 2 3H5"/></svg><span>The Verdict</span></h2>
+<div class="verdict-card"><div class="k">Verdict</div>BUILD a 90-day paid proof—our estimate because one quarter bounds risk for a part-time builder—on this unproven ICP: a product for AI-platform or engineering-productivity leads at roughly 10–100-developer teams in recurring multi-agent coding runs, solving duplicated resident/subagent context as a must-solve pain; missing run-level accountability is an unproven control hypothesis.</div>
+<div class="metric-strip"><div class="stat"><div class="v">1.14</div><div class="k">B of 2.25B tokens from two subagents</div></div><div class="stat"><div class="v">1.9</div><div class="k">M of 23.5M tokens (8.0%) recoverable across the founder&#x27;s 107 claude-context-optimizer sessions</div></div><div class="stat"><div class="v">3.03%</div><div class="k">($192.06 of $7,360.53) at shipped defaults</div></div><div class="stat"><div class="v">4.25%</div><div class="k">at maximum capability in Context Analyzer&#x27;s one-machine corpus of 73 database sessions plus 27 on-disk transcripts</div></div><div class="stat"><div class="v">$19</div><div class="k">per active developer monthly price</div><div class="kq">ECC</div></div></div>
+<p>At ECC&#x27;s <span class="thr">$19</span> seat price, that estimated range implies roughly <span class="thr">$190–1,900</span> MRR; continue only if two teams prepay by <span class="dt">November 30, 2026</span>—our estimate because two is the minimum repeatability signal <a class="cite" href="#ref-1" data-ref="1">[1]</a>. The strongest reason is multiplicative waste: one practitioner called startup context “the killer,” another observed 1.14B of 2.25B tokens from two inherited subagents <a class="cite" href="#ref-2" data-ref="2">[2]</a> <a class="cite" href="#ref-3" data-ref="3">[3]</a>. Counter-voices report that disciplined scoping, .claudeignore, and aggressive skill pruning can solve much of the individual problem <a class="cite" href="#ref-2" data-ref="2">[2]</a> <a class="cite" href="#ref-4" data-ref="4">[4]</a>. The gravest risk is weak paid value behind obvious waste.</p>
+<p>1.14B of 2.25B tokens from two subagents; 1.9M of 23.5M tokens (<span class="thr">8.0%</span>) recoverable across the founder&#x27;s 107 claude-context-optimizer sessions; <span class="thr">3.03%</span> (<span class="thr">$192.06</span> of <span class="thr">$7,360.53</span>) at shipped defaults and <span class="thr">4.25%</span> at maximum capability in Context Analyzer&#x27;s one-machine corpus of 73 database sessions plus 27 on-disk transcripts; ECC&#x27;s <span class="thr">$19</span> per active developer monthly price <a class="cite" href="#ref-5" data-ref="5">[5]</a> <a class="cite" href="#ref-6" data-ref="6">[6]</a> <a class="cite" href="#ref-1" data-ref="1">[1]</a>.</p>
+<h2 id="sec-whynow"><span class="sec-n">3</span><svg class="sec-ico" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></svg><span>Why Now</span></h2>
+<div class="prose-card"><p>Multi-agent coding changed context from a prompt-quality issue into an operating-cost and control problem: every added agent can reload instructions, schemas, files, and inherited history, producing reported 50,000–67,000 tokens before the first prompt and, in one team, quietly tripling costs <a class="cite" href="#ref-7" data-ref="7">[7]</a> <a class="cite" href="#ref-8" data-ref="8">[8]</a>. The category is opening because all three direct signals are 2026-native: claude-context-optimizer&#x27;s first listed release was <span class="dt">March 24</span>, Context Analyzer&#x27;s original v1.0.0 tag was <span class="dt">June 8</span> before its retagged PyPI publication on <span class="dt">July 21</span>, and ECC&#x27;s package first shipped <span class="dt">February 11</span> <a class="cite" href="#ref-5" data-ref="5">[5]</a> <a class="cite" href="#ref-6" data-ref="6">[6]</a> <a class="cite" href="#ref-1" data-ref="1">[1]</a>.</p>
+<p>Who they are: the unproven ICP is an AI-platform or developer-productivity lead accountable for roughly 10–100 developers using several agent harnesses; paid discovery must identify the budget owner. How they buy: ECC proves adjacent tooling can charge <span class="thr">$19</span> per active developer monthly, while Humanloop shows workloads above <span class="thr">1 million</span> logs; neither source proves who pays for context measurement <a class="cite" href="#ref-1" data-ref="1">[1]</a> <a class="cite" href="#ref-9" data-ref="9">[9]</a>. Latent-motivation hypothesis: buyers may pay for control over spend and inherited context, but the supplied voices establish waste, not a separate control budget. Test this layer.</p>
+<p>Bottom-up TAM remains a publication gate: no supplied source counts qualifying buyer organizations or paid seats. The supported formula is N teams × roughly 10–100 developers × <span class="thr">$19</span> monthly, or N × roughly <span class="thr">$2,280–22,800</span> ARR; N must come from an evidenced buyer source. Stars and weekly downloads cannot supply it <a class="cite" href="#ref-1" data-ref="1">[1]</a>. The scout&#x27;s closing-window hypothesis is free harness bundling; claude-context-optimizer&#x27;s <span class="dt">August 10, 2026</span> release cadence makes it testable now <a class="cite" href="#ref-5" data-ref="5">[5]</a>.</p></div>
+<h2 id="sec-projection"><span class="sec-n">4</span><svg class="sec-ico" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17l5-5 4 4 8-8M22 8v4h-4"/></svg><span>The Projection</span></h2>
+<figure class="chart"><svg viewBox="0 0 720 300" width="100%" role="img" aria-label="Target monthly recurring revenue across projection phases" font-family="Inter, -apple-system, Segoe UI, Roboto, sans-serif"><line x1="42" y1="242.0" x2="666" y2="242.0" style="stroke:var(--border)" stroke-width="1"/><text x="674" y="242.0" dominant-baseline="central" font-size="11" style="fill:var(--ink3)">$0</text><line x1="42" y1="134.0" x2="666" y2="134.0" style="stroke:var(--border)" stroke-width="1"/><text x="674" y="134.0" dominant-baseline="central" font-size="11" style="fill:var(--ink3)">$2.5k</text><line x1="42" y1="26.0" x2="666" y2="26.0" style="stroke:var(--border)" stroke-width="1"/><text x="674" y="26.0" dominant-baseline="central" font-size="11" style="fill:var(--ink3)">$5k</text><path d="M 250.0 242.0 L 458.0 144.8 L 666.0 62.7 L 666.0 242.0 Z" style="fill:var(--accent)" fill-opacity="0.13"/><path d="M 250.0 242.0 L 458.0 144.8 L 666.0 62.7" fill="none" style="stroke:var(--accent)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><circle cx="42.0" cy="242.0" r="4" style="fill:var(--surface2);stroke:var(--ink3)" stroke-width="1.5"/><text x="42.0" y="232.0" text-anchor="middle" font-size="10.5" font-weight="600" style="fill:var(--ink3)">pre-rev</text><text x="42.0" y="260.0" text-anchor="middle" font-size="12" font-weight="700" style="fill:var(--ink)">P1</text><text x="42.0" y="276.0" text-anchor="middle" font-size="10.5" style="fill:var(--ink2)">Mo 0–3</text><circle cx="250.0" cy="242.0" r="4" style="fill:var(--surface2);stroke:var(--ink3)" stroke-width="1.5"/><text x="250.0" y="232.0" text-anchor="middle" font-size="10.5" font-weight="600" style="fill:var(--ink3)">pre-rev</text><text x="250.0" y="260.0" text-anchor="middle" font-size="12" font-weight="700" style="fill:var(--ink)">P2</text><text x="250.0" y="276.0" text-anchor="middle" font-size="10.5" style="fill:var(--ink2)">Mo 4–6</text><circle cx="458.0" cy="144.8" r="4.5" style="fill:var(--accent);stroke:var(--surface2)" stroke-width="2"/><text x="458.0" y="133.8" text-anchor="middle" font-size="12" font-weight="800" style="fill:var(--ink)">$2.2k</text><text x="458.0" y="260.0" text-anchor="middle" font-size="12" font-weight="700" style="fill:var(--ink)">P3</text><text x="458.0" y="276.0" text-anchor="middle" font-size="10.5" style="fill:var(--ink2)">Mo 7–12</text><circle cx="666.0" cy="62.7" r="4.5" style="fill:var(--accent);stroke:var(--surface2)" stroke-width="2"/><text x="666.0" y="51.7" text-anchor="middle" font-size="12" font-weight="800" style="fill:var(--ink)">$4.2k</text><text x="666.0" y="260.0" text-anchor="middle" font-size="12" font-weight="700" style="fill:var(--ink)">P4</text><text x="666.0" y="276.0" text-anchor="middle" font-size="10.5" style="fill:var(--ink2)">Mo 13–18</text><text x="42" y="292" font-size="11" style="fill:var(--ink3)">Target MRR by phase · midpoint of each phase’s stated range · the report’s own numbers</text></svg><figcaption>Target monthly recurring revenue across the projection phases — the report’s own numbers.</figcaption></figure>
+<div class="phase-stack"><div class="phase-card"><div class="phase-head"><span class="phase-n">P1</span><span class="phase-when">Months 0–3</span></div><div class="phase-body">ship a local collector, cost decomposition, duplicate-context graph, and two-harness report. Recruit roughly 3–5 design partners and analyze roughly 100–300 runs—our estimate because each direct tool has about 100 sessions or transcripts and the builder works part-time <a class="cite" href="#ref-5" data-ref="5">[5]</a> <a class="cite" href="#ref-6" data-ref="6">[6]</a>. Pass only if two teams show either ≥<span class="thr">8%</span> avoidable context, matching claude-context-optimizer, or a recurrent audit failure worth budget; two is our estimate because one is anecdotal. Infrastructure experience accelerates instrumentation; no audience makes recruitment the bottleneck.</div></div><div class="phase-card"><div class="phase-head"><span class="phase-n">P2</span><span class="phase-when">Months 4–6</span></div><div class="phase-body">add recommendation diffs, CI checks, and a third harness. Target roughly 2–5 paying teams—our estimate because they must convert from the initial pilots—at <span class="thr">$19–39</span> per active developer or roughly <span class="thr">$199–499</span> per team, anchored to ECC&#x27;s <span class="thr">$19</span> seat price, with <span class="thr">50–70%</span> eight-week retention—our estimate because recurring control must remain active in most pilots <a class="cite" href="#ref-1" data-ref="1">[1]</a>. Pass when two teams sustain ≥<span class="thr">8%</span> reduction for four weeks—our estimate because the result must repeat across customers and workflows. Distribution: open-source CLI, harness communities, and self-serve onboarding.</div></div><div class="phase-card"><div class="phase-head"><span class="phase-n">P3</span><span class="phase-when">Months 7–12</span><span class="phase-mrr">$2.2k MRR</span></div><div class="phase-body">ship organization baselines, drift alerts, budgets, and audit receipts. Target roughly 6–12 paying teams and roughly <span class="thr">$1K</span>–3.5K MRR at 10–15 seats and ECC-like pricing—our estimate because it assumes about one net team monthly, not enterprise sales. Pass when at least half of month-six customers expand—our estimate because with a 2–5-team cohort, one expansion is anecdotal while half makes expansion a repeated customer path. Research automation reduces benchmark labor; expansion carries the phase.</div></div><div class="phase-card"><div class="phase-head"><span class="phase-n">P4</span><span class="phase-when">Months 13–18</span><span class="phase-mrr">$4.2k MRR</span></div><div class="phase-body">concentrate on cross-harness benchmarks and proprietary recommendation evidence. Target roughly 12–24 teams and roughly <span class="thr">$2.3K</span>–6K MRR at <span class="thr">$190–250</span> monthly per account—our estimate because it assumes one to two net teams monthly through self-serve distribution. Pass when over <span class="thr">60%</span> of usage is automated and support stays below <span class="thr">20%</span> of founder time—our estimates because the builder wants software, not consulting. Self-funding permits a profitable niche, not TensorZero-style venture breadth.</div></div></div>
+<h2 id="sec-comps"><span class="sec-n">5</span><svg class="sec-ico" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 20h18M6 20V9M12 20V4M18 20V12"/></svg><span>The Comparison Set</span></h2>
+<table class="comp-table comp-v3"><colgroup><col class="c3-company"><col class="c3-why"><col class="c3-what"><col class="c3-outcome"><col class="c3-buyers"></colgroup><thead><tr><th>Company</th><th>Why they did it</th><th>What they did</th><th>Outcome</th><th>Their buyers</th></tr></thead><tbody><tr><td class="company" data-label="Company">claude-context-optimizer<div><span class="role-pill reference">Reference</span></div><div class="comp-purpose">verify-direction</div></td><td data-label="Why they did it">A solo maintainer measured redundant reads.</td><td data-label="What they did">MIT, donations only, 92 stars, 10 forks, 107 sessions, 23.5M tokens, <span class="thr">8.0%</span> recoverable, and releases from <span class="dt">March 24</span> to <span class="dt">August 10, 2026</span> .</td><td data-label="Outcome">Measurable waste, not paid demand.</td><td data-label="Their buyers">None evidenced. Break: its claimed <span class="thr">$21</span> monthly savings nearly equals ECC&#x27;s full <span class="thr">$19</span> seat price.</td></tr><tr><td class="company" data-label="Company">Context Analyzer<div><span class="role-pill reference">Reference</span></div><div class="comp-purpose">verify-direction</div></td><td data-label="Why they did it">Quantify context growth before compression.</td><td data-label="What they did">Free MIT package, 13 stars, one release, 73 sessions plus 27 transcripts, and 4.3x cost scaling .</td><td data-label="Outcome">Savings stop at <span class="thr">3.03–4.25%</span>.</td><td data-label="Their buyers">None evidenced. Break: one-machine evidence cannot establish budget value.</td></tr><tr><td class="company" data-label="Company">ECC<div><span class="role-pill benchmark">Benchmark</span></div><div class="comp-purpose">find-reference</div></td><td data-label="Why they did it">Package reusable agent capability across harnesses and monetize it.</td><td data-label="What they did">68 agents, 285 skills, 94 command shims, seven harnesses, <span class="thr">$19</span> per active developer, 239K stars, 36.3K forks, and 3,177 weekly npm downloads .</td><td data-label="Outcome">The free and <span class="thr">$19</span> paid tiers coexist; GitHub Sponsors and Pro subscriptions fund the project. Rules are always-loaded, but no revenue, conversion, retention, or ECC-specific tax is reported .</td><td data-label="Their buyers">Active developers; ours hypothesizes operators. Borrow active-seat pricing and the public-repo funnel.</td></tr><tr><td class="company" data-label="Company">manual context discipline<div><span class="role-pill substitute">Substitute</span></div><div class="comp-purpose">verify-direction</div></td><td data-label="Why they did it">Reduce waste without another product.</td><td data-label="What they did">Task scoping, .claudeignore, resets, skill pruning, and dynamic retrieval   .</td><td data-label="Outcome">.claudeignore reportedly cuts startup context <span class="thr">40–70%</span>; resets cost 1.5–2x while finishing 4x faster .</td><td data-label="Their buyers">None; it is nearly free. Break: ours must beat it through automation and team accountability.</td></tr><tr><td class="company" data-label="Company">Humanloop<div><span class="role-pill pitfall">Pitfall</span></div><div class="comp-purpose">verify-direction</div></td><td data-label="Why they did it">Provide LLM evaluation and control.</td><td data-label="What they did">Two-member, 50-run, 10K-log trial; migration support above <span class="thr">1 million</span> logs .</td><td data-label="Outcome">Billing stopped <span class="dt">July 30, 2025</span>, and the platform sunset <span class="dt">September 8, 2025</span> after acquisition.</td><td data-label="Their buyers">Broad LLM teams; ours is coding-agent infrastructure. Lesson: strategic absorption can close a standalone layer—an inference, not a reported cause.</td></tr><tr><td class="company" data-label="Company">TensorZero<div><span class="role-pill pitfall">Pitfall</span></div><div class="comp-purpose">find-reference</div></td><td data-label="Why they did it">Build open-source LLMOps plus paid Autopilot.</td><td data-label="What they did"><span class="thr">$7.3</span>M raised; claimed Fortune 10 use and about <span class="thr">1%</span> of global LLM API spend .</td><td data-label="Outcome">Archived <span class="dt">June 12, 2026</span>; remaining capital returned, with no stated cause.</td><td data-label="Their buyers">Broad LLM infrastructure teams. Lesson: reach and funding do not prove paid indispensability.</td></tr></tbody></table><p class="comp-absent"><span class="role-pill core">Core</span> No qualifying company exists: the closest tools have no evidenced team buyer or paid tier</p><p class="comp-absent"><span class="role-pill rising">Rising</span> No qualifying company exists because this startup has no launched baseline</p>
+<p>Core — no qualifying company exists: the closest tools have no evidenced team buyer or paid tier.</p>
+<p>Technical reference — claude-context-optimizer, verify-direction. Why: a solo maintainer measured redundant reads. What: MIT, donations only, 92 stars, 10 forks, 107 sessions, 23.5M tokens, <span class="thr">8.0%</span> recoverable, and releases from <span class="dt">March 24</span> to <span class="dt">August 10, 2026</span> <a class="cite" href="#ref-5" data-ref="5">[5]</a>. Outcome: measurable waste, not paid demand. Their buyers: none evidenced. Break: its claimed <span class="thr">$21</span> monthly savings nearly equals ECC&#x27;s full <span class="thr">$19</span> seat price.</p>
+<p>Technical reference — Context Analyzer, verify-direction. Why: quantify context growth before compression. What: free MIT package, 13 stars, one release, 73 sessions plus 27 transcripts, and 4.3x cost scaling <a class="cite" href="#ref-6" data-ref="6">[6]</a>. Outcome: savings stop at <span class="thr">3.03–4.25%</span>. Their buyers: none evidenced. Break: one-machine evidence cannot establish budget value.</p>
+<p>Benchmark — ECC, find-reference. Why: package reusable agent capability across harnesses and monetize it. What: 68 agents, 285 skills, 94 command shims, seven harnesses, <span class="thr">$19</span> per active developer, 239K stars, 36.3K forks, and 3,177 weekly npm downloads <a class="cite" href="#ref-1" data-ref="1">[1]</a>. Outcome: the free and <span class="thr">$19</span> paid tiers coexist; GitHub Sponsors and Pro subscriptions fund the project. Rules are always-loaded, but no revenue, conversion, retention, or ECC-specific tax is reported <a class="cite" href="#ref-1" data-ref="1">[1]</a>. Their buyers: active developers; ours hypothesizes operators. Borrow active-seat pricing and the public-repo funnel.</p>
+<p>Rising — no qualifying company exists because this startup has no launched baseline.</p>
+<p>Substitute — manual context discipline, verify-direction. Why: reduce waste without another product. What: task scoping, .claudeignore, resets, skill pruning, and dynamic retrieval <a class="cite" href="#ref-2" data-ref="2">[2]</a> <a class="cite" href="#ref-4" data-ref="4">[4]</a> <a class="cite" href="#ref-10" data-ref="10">[10]</a>. Outcome: .claudeignore reportedly cuts startup context <span class="thr">40–70%</span>; resets cost 1.5–2x while finishing 4x faster <a class="cite" href="#ref-2" data-ref="2">[2]</a>. Their buyers: none; it is nearly free. Break: ours must beat it through automation and team accountability.</p>
+<p>Pitfall — Humanloop, verify-direction. Why: provide LLM evaluation and control. What: two-member, 50-run, 10K-log trial; migration support above <span class="thr">1 million</span> logs <a class="cite" href="#ref-9" data-ref="9">[9]</a>. Outcome: billing stopped <span class="dt">July 30, 2025</span>, and the platform sunset <span class="dt">September 8, 2025</span> after acquisition. Their buyers: broad LLM teams; ours is coding-agent infrastructure. Lesson: strategic absorption can close a standalone layer—an inference, not a reported cause.</p>
+<p>Pitfall — TensorZero, find-reference. Why: build open-source LLMOps plus paid Autopilot. What: <span class="thr">$7.3</span>M raised; claimed Fortune 10 use and about <span class="thr">1%</span> of global LLM API spend <a class="cite" href="#ref-11" data-ref="11">[11]</a>. Outcome: archived <span class="dt">June 12, 2026</span>; remaining capital returned, with no stated cause. Their buyers: broad LLM infrastructure teams. Lesson: reach and funding do not prove paid indispensability.</p>
+<h2 id="sec-grades"><span class="sec-n">6</span><svg class="sec-ico" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.6 5.6 6 .6-4.5 4 1.4 6-5.5-3.4-5.5 3.4 1.4-6-4.5-4 6-.6z"/></svg><span>The Scout&#x27;s Grades</span></h2>
+<figure class="chart"><svg viewBox="0 0 720 232" width="100%" role="img" aria-label="Scout grades by axis on an A to F scale" font-family="Inter, -apple-system, Segoe UI, Roboto, sans-serif"><line x1="632.8" y1="24.0" x2="632.8" y2="220.0" style="stroke:var(--border)" stroke-width="1"/><text x="632.8" y="18.0" text-anchor="middle" font-size="11" font-weight="700" style="fill:var(--ink3)">A</text><line x1="542.3" y1="24.0" x2="542.3" y2="220.0" style="stroke:var(--border)" stroke-width="1"/><text x="542.3" y="18.0" text-anchor="middle" font-size="11" font-weight="700" style="fill:var(--ink3)">B</text><line x1="451.7" y1="24.0" x2="451.7" y2="220.0" style="stroke:var(--border)" stroke-width="1"/><text x="451.7" y="18.0" text-anchor="middle" font-size="11" font-weight="700" style="fill:var(--ink3)">C</text><line x1="361.1" y1="24.0" x2="361.1" y2="220.0" style="stroke:var(--border)" stroke-width="1"/><text x="361.1" y="18.0" text-anchor="middle" font-size="11" font-weight="700" style="fill:var(--ink3)">D</text><line x1="245.9" y1="24.0" x2="245.9" y2="220.0" style="stroke:var(--border)" stroke-width="1"/><text x="245.9" y="18.0" text-anchor="middle" font-size="11" font-weight="700" style="fill:var(--ink3)">F</text><text x="168" y="57.0" text-anchor="end" dominant-baseline="central" font-size="14" font-weight="600" style="fill:var(--ink)">Market Timing</text><rect x="180" y="50.0" width="494" height="14" rx="4" style="fill:var(--surface2)"/><rect x="180" y="50.0" width="362.3" height="14" rx="4" style="fill:var(--good)"/><text x="552.3" y="57.0" dominant-baseline="central" font-size="14" font-weight="800" style="fill:var(--good)">B</text><text x="168" y="103.0" text-anchor="end" dominant-baseline="central" font-size="14" font-weight="600" style="fill:var(--ink)">Builder-Idea Fit</text><rect x="180" y="96.0" width="494" height="14" rx="4" style="fill:var(--surface2)"/><rect x="180" y="96.0" width="419.9" height="14" rx="4" style="fill:var(--good)"/><text x="609.9" y="103.0" dominant-baseline="central" font-size="14" font-weight="800" style="fill:var(--good)">A-</text><text x="168" y="149.0" text-anchor="end" dominant-baseline="central" font-size="14" font-weight="600" style="fill:var(--ink)">Moat</text><rect x="180" y="142.0" width="494" height="14" rx="4" style="fill:var(--surface2)"/><rect x="180" y="142.0" width="271.7" height="14" rx="4" style="fill:var(--warn)"/><text x="461.7" y="149.0" dominant-baseline="central" font-size="14" font-weight="800" style="fill:var(--warn)">C</text><text x="168" y="195.0" text-anchor="end" dominant-baseline="central" font-size="14" font-weight="600" style="fill:var(--ink)">Distribution Risk</text><rect x="180" y="188.0" width="494" height="14" rx="4" style="fill:var(--surface2)"/><rect x="180" y="188.0" width="181.1" height="14" rx="4" style="fill:var(--bad)"/><text x="371.1" y="195.0" dominant-baseline="central" font-size="14" font-weight="800" style="fill:var(--bad)">D</text></svg><figcaption>Grades across the four scouting axes — bar length tracks the letter grade on the A–F scale marked above.</figcaption></figure>
+<p>Market Timing — B. MOVER: up to A if three of five teams show ≥<span class="thr">8%</span> avoidable context—our estimate because a majority across five is the smallest practical cross-team test, while <span class="thr">8.0%</span> is claude-context-optimizer&#x27;s benchmark; down to C if the median is ≤<span class="thr">4.25%</span>, Context Analyzer&#x27;s maximum. Watch product telemetry by <span class="dt">February 28, 2027</span>.</p>
+<p>Builder-Idea Fit — A-. MOVER: up to A when two harness adapters work without customer-specific code—our estimate because two proves portability while fitting a side project; down to B if one harness exceeds <span class="thr">70%</span> of runs—our estimate because vendor dependence then dominates. Watch adapter maintenance and run mix.</p>
+<p>Moat — C. MOVER: up to B after 100K runs across at least 20 teams and &gt;<span class="thr">30%</span> recommendation acceptance—our estimate because cross-company outcome data becomes harder to copy; down to D when a free direct comp ships equivalent recommendations. Watch claude-context-optimizer, Context Analyzer, and ECC releases.</p>
+<p>Distribution Risk — D. MOVER: up to C at five paying teams by month nine—our estimate because that exceeds the initial pilots without assuming enterprise sales; down to E if &gt;<span class="thr">70%</span> of activations require founder calls—our estimate because that cannot scale beside a day job. Watch CRM and onboarding telemetry.</p>
+<h2 id="sec-builder-idea-fit"><span class="sec-n">7</span><svg class="sec-ico" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r="1"/></svg><span>Builder-Idea Fit</span></h2>
+<div class="prose-card"><p class="lede">This builder sees the gap through lived orchestration: he operates agent teams and understands startup prompts, inherited subagent state, tool schemas, and the difference between resident rules and on-demand skills.</p><p>The median entrant sees an API bill; he can trace which orchestration decision produced it, instrument the harness, and test recommendations against real runs. Existing data corpora and research agents let him build a benchmark loop without a large analyst team. The missing role is developer-tools distribution and enterprise procurement: he lacks an audience, a sales motion, and buyer relationships with platform leads.</p></div>
+<h2 id="sec-kills"><span class="sec-n">8</span><svg class="sec-ico" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l9 16H3z"/><path d="M12 10v4M12 17h.01"/></svg><span>Kill Conditions</span></h2>
+<div class="kill-card"><div class="kill-title">Savings-ceiling kill</div><div class="kill-body">Signal: by <span class="dt">February 28, 2027</span>—the month-six gate—median avoidable cost across five teams is ≤<span class="thr">4.25%</span> and no control incident wins budget; five is our pilot-capacity estimate, while <span class="thr">4.25%</span> is Context Analyzer&#x27;s maximum. Mechanism: TensorZero archived after spending less than half its <span class="thr">$7.3</span>M raise and returned the remainder; this documents capital-preserving shutdown before cash exhaustion, not management&#x27;s reason <a class="cite" href="#ref-11" data-ref="11">[11]</a>. Action: open-source the collector, test governance for one final month—our bound on pivot drift—then stop.</div></div>
+<div class="kill-card"><div class="kill-title">Platform-capture kill</div><div class="kill-body">Signal: by <span class="dt">November 30, 2026</span>—the paid-proof gate—a free tool ships equivalent accounting and recommendations while fewer than two teams prepay; two is our minimum-repeatability estimate. Mechanism: Humanloop sunset after acquisition and called Anthropic the ideal home for its mission; the supported mechanism is strategic absorption of the standalone layer <a class="cite" href="#ref-9" data-ref="9">[9]</a>. Action: narrow to vendor-neutral audit receipts and policy evidence; if buyers still will not prepay, pass.</div></div>
+<div class="kill-card"><div class="kill-title">Distribution kill</div><div class="kill-body">Signal: by <span class="dt">May 31, 2027</span>—the month-nine gate—fewer than five teams pay after roughly 30 qualified conversations; five is our estimate because it exceeds the two-team proof and survives one churn, while 30 is our six-month workload estimate. Signal also fires if over <span class="thr">70%</span> of onboarding needs founder calls—our estimate because that cannot compound. Mechanism: WhyLabs discontinued operations and open-sourced its complete platform; commercial shutdown preserved software, not subscriptions <a class="cite" href="#ref-12" data-ref="12">[12]</a>. Action: freeze at three planned harnesses, test one self-serve channel for six weeks—our estimate to observe several cohorts—then shut.</div></div>
+<h2 id="sec-references">References</h2>
+<ol class="refs"><li id="ref-1"><a href="https://ecc.tools/pricing" target="_blank" rel="noopener">ecc.tools</a> <span class="ref-url">https://ecc.tools/pricing</span></li><li id="ref-2"><a href="https://dev.to/battyterm/the-real-cost-of-running-5-ai-coding-agents-in-parallel-1lo" target="_blank" rel="noopener">dev.to</a> <span class="ref-url">https://dev.to/battyterm/the-real-cost-of-running-5-ai-coding-agents-in-parallel-1lo</span></li><li id="ref-3"><a href="https://langwatch.ai/blog/context-tax-when-to-compact" target="_blank" rel="noopener">langwatch.ai</a> <span class="ref-url">https://langwatch.ai/blog/context-tax-when-to-compact</span></li><li id="ref-4"><a href="https://x.com/Voxyz_ai/status/2029221786307707093" target="_blank" rel="noopener">X</a> <span class="ref-url">https://x.com/Voxyz_ai/status/2029221786307707093</span></li><li id="ref-5"><a href="https://github.com/egorfedorov/claude-context-optimizer" target="_blank" rel="noopener">GitHub</a> <span class="ref-url">https://github.com/egorfedorov/claude-context-optimizer</span></li><li id="ref-6"><a href="https://raw.githubusercontent.com/manavgup/context-analyzer/main/README.md" target="_blank" rel="noopener">githubusercontent.com</a> <span class="ref-url">https://raw.githubusercontent.com/manavgup/context-analyzer/main/README.md</span></li><li id="ref-7"><a href="https://getunblocked.com/blog/mcp-token-budget-autopsy/" target="_blank" rel="noopener">getunblocked.com</a> <span class="ref-url">https://getunblocked.com/blog/mcp-token-budget-autopsy/</span></li><li id="ref-8"><a href="https://towardsdatascience.com/the-3x-token-bill-we-didnt-see-coming/" target="_blank" rel="noopener">towardsdatascience.com</a> <span class="ref-url">https://towardsdatascience.com/the-3x-token-bill-we-didnt-see-coming/</span></li><li id="ref-9"><a href="https://humanloop.com/docs/changelog/2025/08" target="_blank" rel="noopener">humanloop.com</a> <span class="ref-url">https://humanloop.com/docs/changelog/2025/08</span></li><li id="ref-10"><a href="https://usewire.io/blog/context-budgets-how-to-allocate-tokens-for-ai-agents/" target="_blank" rel="noopener">usewire.io</a> <span class="ref-url">https://usewire.io/blog/context-budgets-how-to-allocate-tokens-for-ai-agents/</span></li><li id="ref-11"><a href="https://github.com/tensorzero/tensorzero" target="_blank" rel="noopener">GitHub</a> <span class="ref-url">https://github.com/tensorzero/tensorzero</span></li><li id="ref-12"><a href="https://whylabs.ai/" target="_blank" rel="noopener">whylabs.ai</a> <span class="ref-url">https://whylabs.ai/</span></li></ol>
+<h2 id="sec-tools">Tools referenced</h2>
+<p class="tools-note">Some links below are affiliate links, disclosed inline. They never change what a report recommends.</p>
+<ul>
+<li><strong>Product analytics</strong> <em>(reference link coming)</em> — category <em>analytics</em>, mentioned near “cohort…”</li>
+</ul>
+<p><em>No live reference programs yet — these note which service categories the report touches.</em></p>
+
+</div>
+<nav class="toc"><div class="toc-title">On this page</div><a href="#sec-idea">The Idea</a><a href="#sec-verdict">The Verdict</a><a href="#sec-whynow">Why Now</a><a href="#sec-projection">The Projection</a><a href="#sec-comps">The Comparison Set</a><a href="#sec-grades">The Scout&#x27;s Grades</a><a href="#sec-builder-idea-fit">Builder-Idea Fit</a><a href="#sec-kills">Kill Conditions</a><a href="#sec-references">References</a><a href="#sec-tools">Tools referenced</a></nav>
+</div>
+</article></div>
+<footer>Reports are generated by an automated research pipeline and validated against a section spec before publishing. Reference and affiliate links are always disclosed inline; they never change what a report recommends.</footer>
+<script>
+(function(){
+  var btn=document.querySelector('.theme-toggle');if(!btn)return;
+  var root=document.documentElement;
+  function sync(){
+    var light=root.getAttribute('data-theme')==='light';
+    btn.setAttribute('aria-pressed',String(light));
+    btn.querySelector('.theme-label').textContent=light?'Dark':'Light';
+  }
+  btn.addEventListener('click',function(){
+    var light=root.getAttribute('data-theme')==='light';
+    if(light)root.removeAttribute('data-theme');
+    else root.setAttribute('data-theme','light');
+    try{localStorage.setItem('scout-theme',light?'dark':'light');}catch(e){}
+    sync();
+  });
+  sync();
+})();
+</script>
+<script>
+// Progressive enhancement only: the page content is fully server-rendered.
+// This just adds a smooth-scroll + brief highlight when a [n] citation is
+// clicked (and works identically for every embedded report).
+document.querySelectorAll('a.cite').forEach(function(a){
+  a.addEventListener('click',function(ev){
+    var t=document.getElementById('ref-'+a.dataset.ref);
+    if(!t)return;
+    ev.preventDefault();
+    t.scrollIntoView({behavior:'smooth',block:'center'});
+    t.classList.remove('ref-hit');void t.offsetWidth;
+    t.classList.add('ref-hit');
+    setTimeout(function(){t.classList.remove('ref-hit');},1600);
+  });
+});
+</script>
+</body>
+</html>
